@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -13,10 +8,17 @@ import java.sql.Timestamp;
 import java.util.List;
 
 /**
+ * Cast for {@link java.sql.Timestamp} fields.
  *
  * @author alexo
  */
 public class CastTimestamp extends CastPrimitive {
+
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastTimestamp() {
+    }
 
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {

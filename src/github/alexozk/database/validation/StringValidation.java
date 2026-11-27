@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation;
 
 import com.google.gson.JsonPrimitive;
@@ -16,10 +11,17 @@ import static github.alexozk.database.validation.Invalid.NOT_EXISTS;
 import java.lang.reflect.Field;
 
 /**
+ * Applies {@link github.alexozk.database.validation.primitive.ValidationString} to {@code String} values.
  *
  * @author alexo
  */
 public class StringValidation implements Validation {
+
+    /**
+     * Creates the validation; models run it from {@code validate()}.
+     */
+    public StringValidation() {
+    }
 
     @Override
     public void valid(Model model, Field field, Column column, Object value, Validator validator) {
@@ -55,6 +57,13 @@ public class StringValidation implements Validation {
 
     }
     
+    /**
+     * Returns whether the value matches at least one regular expression.
+     *
+     * @param value the text
+     * @param values the regular expressions
+     * @return {@code true} on the first match
+     */
     public boolean matches(String value, String[] values){
         for (String str : values) {
             if(value.matches(str)){

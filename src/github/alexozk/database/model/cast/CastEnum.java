@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -15,10 +10,17 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
+ * Cast for enum fields, stored and exported by constant name.
  *
  * @author alexo
  */
 public class CastEnum extends CastPrimitive {
+
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastEnum() {
+    }
 
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
@@ -30,8 +32,13 @@ public class CastEnum extends CastPrimitive {
     }
 
     @Override
+    public Object fieldToSql(Model model, Field field, Class fieldType, Object obValue, boolean where) throws Exception {
+        return obValue == null ? null : ((Enum) obValue).name();
+    }
+
+    @Override
     public JsonElement fieldToJson(Model model, Field field, Class fieldType, Object obValue) throws Exception {
-        return obValue == null ? JsonNull.INSTANCE : new JsonPrimitive((String) obValue);
+        return obValue == null ? JsonNull.INSTANCE : new JsonPrimitive(((Enum) obValue).name());
     }
 
     @Override

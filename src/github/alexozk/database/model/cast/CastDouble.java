@@ -1,8 +1,3 @@
- /*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -16,10 +11,17 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
+ * Cast for {@code double}/{@link Double} fields.
  *
  * @author alexo
  */
 public class CastDouble extends CastPrimitive {
+
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastDouble() {
+    }
 
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
@@ -57,9 +59,11 @@ public class CastDouble extends CastPrimitive {
     public String dataType(Field field, Class fieldType, Database database) throws Exception {
         Column column = field.getAnnotation(Column.class);
         if (column.numeric() > 0 || column.decimal() > 0) {
-            return database.getDialect().decimal(column.decimal() > 0 ? column.decimal() : 10, column.numeric() > 0 ? column.numeric() : 4);
+            int digits = column.numeric() > 0 ? column.numeric() : 10;
+            int scale = column.decimal() >= 0 ? Math.min(column.decimal(), digits) : Math.min(4, digits);
+            return database.getDialect().decimal(digits, scale);
         }
-        return arrayOrList(field, database.getDialect().numeric(), database);
+        return arrayOrList(field, database.getDialect().doublePrecision(), database);
     }
 
 }

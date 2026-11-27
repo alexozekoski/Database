@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package github.alexozk.database;
 
 import com.google.gson.JsonArray;
@@ -18,13 +14,29 @@ import java.sql.Statement;
 import java.util.Properties;
 
 /**
+ * Thread-safe wrapper around another {@link Database}.
+ *
+ * <p>Statements and transactions are delegated to the wrapped instance inside {@code synchronized} methods, so
+ * several threads can share one connection; {@link PoolDatabase} and {@link PoolDynamicDatabase} hand out
+ * instances of this class.</p>
+ *
+ * <pre>{@code
+ * SynchronizedDatabase shared = new SynchronizedDatabase(new PostgreSQL("localhost", 5432, "user", "pw", "app"));
+ * shared.tryConnect();
+ * }</pre>
  *
  * @author alexo
  */
 public class SynchronizedDatabase extends Database {
 
+    /** The wrapped database; every call is passed on to it under this wrapper's lock. */
     private Database database;
 
+    /**
+     * Wraps a database.
+     *
+     * @param database the connection to protect
+     */
     public SynchronizedDatabase(Database database) {
         this.database = database;
     }
@@ -119,9 +131,33 @@ public class SynchronizedDatabase extends Database {
         database.trySetReadOnly(readOnly);
     }
 
+    /**
+     * Builds the pending migration on this wrapper, not on the wrapped database, so that running it
+     * ({@code update()}, {@code Migration.migrate}) goes through the wrapper and its lock like every other call.
+     */
     @Override
     public synchronized Table migrate(Class<? extends Model> model, boolean createCols, boolean dropCols) throws SQLException {
-        return database.migrate(model, createCols, dropCols);
+        return super.migrate(model, createCols, dropCols);
+    }
+
+    @Override
+    public synchronized boolean tryDropDatabase() throws SQLException, Exception {
+        return database.tryDropDatabase();
+    }
+
+    @Override
+    protected synchronized String getConnectUrl(String url, Properties props) {
+        return database.getConnectUrl(url, props);
+    }
+
+    @Override
+    protected synchronized java.util.Map<String, String> getDeclaredColumnTypes(String table) throws SQLException {
+        return database.getDeclaredColumnTypes(table);
+    }
+
+    @Override
+    protected synchronized void tryExecuteScript(String script) throws SQLException, Exception {
+        database.tryExecuteScript(script);
     }
 
     @Override
@@ -279,10 +315,50 @@ public class SynchronizedDatabase extends Database {
         database.setMaxReconnectAttempts(maxReconnectAttempts);
     }
 
+    @Override
+    public String getJdbc() {
+        return database.getJdbc();
+    }
+
+    @Override
+    public String getHost() {
+        return database.getHost();
+    }
+
+    @Override
+    public Integer getPort() {
+        return database.getPort();
+    }
+
+    @Override
+    public String getUser() {
+        return database.getUser();
+    }
+
+    @Override
+    public String getPassword() {
+        return database.getPassword();
+    }
+
+    @Override
+    public String getDatabase() {
+        return database.getDatabase();
+    }
+
+    /**
+     * Returns the wrapped database.
+     *
+     * @return the delegate
+     */
     public Database getDefaultDatabase() {
         return database;
     }
 
+    /**
+     * Replaces the wrapped database.
+     *
+     * @param database the new delegate
+     */
     public void setDefaultDatabase(Database database) {
         this.database = database;
     }
@@ -310,6 +386,31 @@ public class SynchronizedDatabase extends Database {
     @Override
     public Long getNextSequecialIdAndIncrement(String table, String column) {
         return database.getNextSequecialIdAndIncrement(table, column);
+    }
+
+    @Override
+    public synchronized java.util.List<String> getRebuildTableQueries(Table table, Column[] changed) throws SQLException {
+        return database.getRebuildTableQueries(table, changed);
+    }
+
+    @Override
+    public synchronized void syncSequence(String table, String column) throws SQLException {
+        database.syncSequence(table, column);
+    }
+
+    @Override
+    public synchronized java.util.List<String> getRebuildFlagsQueries(Table table, Column[] changed) throws SQLException {
+        return database.getRebuildFlagsQueries(table, changed);
+    }
+
+    @Override
+    public synchronized java.util.List<String> getDropColumnsQueries(Table table, Column[] dropped) throws SQLException {
+        return database.getDropColumnsQueries(table, dropped);
+    }
+
+    @Override
+    public synchronized void tryExecuteSchemaChange(java.util.List<String> statements) throws SQLException, Exception {
+        database.tryExecuteSchemaChange(statements);
     }
 
     @Override

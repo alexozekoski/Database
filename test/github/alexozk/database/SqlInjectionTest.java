@@ -76,16 +76,14 @@ public final class SqlInjectionTest {
         rejects(() -> db.query().table(TABLE).selectAs("name", "x\"; SELECT 1 --").toString(), "Rejects injected alias");
         rejects(() -> db.query().table(TABLE).limit(-1).toString(), "Rejects negative pagination");
 
-        // The API is not named Raw, but currently promotes expressions to raw SQL.
-        try {
-            Query<?> injected = db.query().table(TABLE).select("(SELECT secret FROM security_secrets) AS leaked");
-            try (PreparedStatement st = db.getConnection().prepareStatement(injected.toString()); ResultSet rs = st.executeQuery()) {
-                check(rs.next() && "PRIVATE_FIXTURE".equals(rs.getString(1)),
-                        "select(String) accepts developer-controlled SQL expressions");
-            }
-        } catch (IllegalArgumentException rejected) {
-            check(true, "select(String) rejects injected subquery");
-        }
+        // select/orderBy/groupBy accept only checked expressions: subqueries and unknown functions need a Raw method.
+        rejects(() -> db.query().table(TABLE).select("(SELECT secret FROM security_secrets) AS leaked").toString(),
+                "select(String) rejects an injected subquery");
+        rejects(() -> db.query().table(TABLE).select("upper((SELECT secret FROM security_secrets))").toString(),
+                "select(String) rejects a subquery inside a function");
+        rejects(() -> db.query().table(TABLE).orderBy("abs(1); DELETE FROM records; --)", "ASC").toString(),
+                "orderBy rejects stacked statements inside a function");
+        rejects(() -> db.query().table(TABLE).groupBy("pg_sleep(1)").toString(), "groupBy rejects unknown functions");
         String quote = db.getDialect().carrot();
         String malicious = "ix" + quote + "; SELECT 1; --";
         String sql = db.getDialect().createIndex(malicious, TABLE, "name");

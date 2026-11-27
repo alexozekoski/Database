@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation;
 
 import github.alexozk.database.model.Column;
@@ -18,18 +13,25 @@ import java.lang.reflect.Field;
 import java.util.Objects;
 
 /**
+ * Checks the constraints of {@link github.alexozk.database.model.Column}: {@code notnull}, {@code varchar},
+ * {@code unique} (queries the database, ignoring the row itself) and required foreign keys.
  *
  * @author alexo
  */
 public class ColumnValidation implements Validation {
 
+    /**
+     * Creates the validation; models run it from {@code validate()}.
+     */
+    public ColumnValidation() {
+    }
 
     @Override
     public void valid(Model model, Field field, Column column, Object value, Validator validator) {
         if (column.notnull() && value == null && !column.serial()) {
             validator.addInvalid(NOTNULL);
         }
-        if (column.varchar() > -1 && value instanceof String && ((String) value).length() > column.varchar()) {
+        if (column.varchar() > 0 && value instanceof String && ((String) value).length() > column.varchar()) {
             validator.addInvalid(MAX_STRING);
         }
         if (column.unique()) {

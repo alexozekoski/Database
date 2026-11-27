@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation.primitive;
 
 import java.lang.annotation.ElementType;
@@ -11,6 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * Rules for a {@code double}/{@link Double} field.
  *
  * @author alexozekoski
  */
@@ -18,10 +14,25 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface ValidationDouble {
 
-    public double min() default Double.MIN_VALUE;
+    /**
+     * Minimum value (inclusive); by default any value.
+     *
+     * @return the minimum
+     */
+    public double min() default -Double.MAX_VALUE;
 
+    /**
+     * Maximum value (inclusive).
+     *
+     * @return the maximum
+     */
     public double max() default Double.MAX_VALUE;
 
+    /**
+     * Accepted values; empty for any.
+     *
+     * @return the values
+     */
     public double[] value() default {};
 
 }

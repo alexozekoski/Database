@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation;
 
 import com.google.gson.JsonPrimitive;
@@ -18,10 +13,18 @@ import java.lang.reflect.Field;
 import github.alexozk.database.validation.primitive.ValidationCharacter;
 
 /**
+ * Applies the numeric and character validation annotations ({@code @ValidationInteger}, {@code @ValidationLong},
+ * {@code @ValidationDouble}, {@code @ValidationCharacter}).
  *
  * @author alexo
  */
 public class PrimitiveValidation implements Validation {
+
+    /**
+     * Creates the validation; models run it from {@code validate()}.
+     */
+    public PrimitiveValidation() {
+    }
 
     @Override
     public void valid(Model model, Field field, Column column, Object value, Validator validator) {
@@ -47,6 +50,13 @@ public class PrimitiveValidation implements Validation {
 
     }
 
+    /**
+     * Checks a character against its annotation.
+     *
+     * @param validator collects the errors
+     * @param vs the annotation
+     * @param value the value
+     */
     public void validCharacter(Validator validator, ValidationCharacter vs, char value) {
         if (value < vs.min()) {
             validator.addInvalid(CODE_MIN_VALUE, "Min value " + vs.min(), new JsonPrimitive(vs.min()));
@@ -70,6 +80,13 @@ public class PrimitiveValidation implements Validation {
         }
     }
 
+    /**
+     * Checks a double against its annotation.
+     *
+     * @param validator collects the errors
+     * @param vs the annotation
+     * @param value the value
+     */
     public void validDouble(Validator validator, ValidationDouble vs, double value) {
         if (value < vs.min()) {
             validator.addInvalid(CODE_MIN_VALUE, "Min value " + vs.min(), new JsonPrimitive(vs.min()));
@@ -93,32 +110,54 @@ public class PrimitiveValidation implements Validation {
         }
     }
     
+    /**
+     * Parses a size with an optional unit: {@code k} (1024), {@code m} (1024^2) or {@code g} (1024^3), optionally
+     * followed by {@code b}, case-insensitive: {@code "512"}, {@code "512b"}, {@code "10k"}, {@code "2MB"},
+     * {@code "1.5g"}. Spaces are ignored.
+     *
+     * @param value the size
+     * @return the size in bytes (rounded), or {@code null} for {@code null} or blank text
+     * @throws IllegalArgumentException if the text is not a size
+     */
     public static final Long getVolume(String value) {
-        if (value != null) {
-            String text = value.trim().toLowerCase();
-            if (text.isEmpty()) {
-                return null;
-            }
-            long mult = 1;
-            if (text.endsWith("k")) {
-                mult = 1024;
-                text = text.substring(0, text.length() - 1);
-            } else if (text.endsWith("m")) {
-                mult = 1024 * 1024;
-                text = text.substring(0, text.length() - 1);
-            } else if (text.endsWith("g")) {
-                mult = 1024 * 1024 * 1024;
-                text = text.substring(0, text.length() - 1);
-            } else if (text.endsWith("b")) {
-                mult = 1;
-                text = text.substring(0, text.length() - 1);
-            }
-
-            return Long.parseLong(text) * mult;
+        if (value == null) {
+            return null;
         }
-        return null;
+        String text = value.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+        if (text.isEmpty()) {
+            return null;
+        }
+        java.util.regex.Matcher matcher = VOLUME.matcher(text);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("Invalid size \"" + value + "\": use a number with b, k, kb, m, mb, g or gb");
+        }
+        long mult = 1;
+        if (matcher.group(2) != null) {
+            switch (matcher.group(2)) {
+                case "k":
+                    mult = 1024L;
+                    break;
+                case "m":
+                    mult = 1024L * 1024;
+                    break;
+                default:
+                    mult = 1024L * 1024 * 1024;
+            }
+        }
+        return new java.math.BigDecimal(matcher.group(1)).multiply(java.math.BigDecimal.valueOf(mult))
+                .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
 
+    /** A size: a number, then optionally k, m or g, then optionally b ({@code 512}, {@code 10k}, {@code 2MB}). */
+    private static final java.util.regex.Pattern VOLUME = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)?)([kmg])?b?");
+
+    /**
+     * Checks a long against its annotation (including {@code minVolume}/{@code maxVolume}).
+     *
+     * @param validator collects the errors
+     * @param vs the annotation
+     * @param value the value
+     */
     public void validLong(Validator validator, ValidationLong vs, long value) {
         if (value < vs.min()) {
             validator.addInvalid(CODE_MIN_VALUE, "Min value " + vs.min(), new JsonPrimitive(vs.min()));
@@ -131,7 +170,7 @@ public class PrimitiveValidation implements Validation {
         if(!vs.minVolume().isEmpty()){
             Long volume = getVolume(vs.minVolume());
             if(volume != null && value < volume){
-                validator.addInvalid(CODE_MAX_VALUE, "Min value " + vs.minVolume(), new JsonPrimitive(vs.minVolume()));
+                validator.addInvalid(CODE_MIN_VALUE, "Min value " + vs.minVolume(), new JsonPrimitive(vs.minVolume()));
             }
             
         }
@@ -158,6 +197,13 @@ public class PrimitiveValidation implements Validation {
         }
     }
 
+    /**
+     * Checks an int against its annotation.
+     *
+     * @param validator collects the errors
+     * @param vs the annotation
+     * @param value the value
+     */
     public void validInt(Validator validator, ValidationInteger vs, int value) {
         if (value < vs.min()) {
             validator.addInvalid(CODE_MIN_VALUE, "Min value " + vs.min(), new JsonPrimitive(vs.min()));

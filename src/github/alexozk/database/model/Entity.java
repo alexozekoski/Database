@@ -1,14 +1,16 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model;
 
 /**
+ * Placeholder type, kept for compatibility.
  *
  * @author alexo
  */
 public class Entity {
+
+    /**
+     * Creates an entity with no fields set.
+     */
+    public Entity() {
+    }
     
 }

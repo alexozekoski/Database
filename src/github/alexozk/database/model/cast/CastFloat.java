@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -15,10 +10,17 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
+ * Cast for {@code float}/{@link Float} fields.
  *
  * @author alexo
  */
 public class CastFloat extends CastPrimitive {
+
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastFloat() {
+    }
 
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
@@ -54,7 +56,7 @@ public class CastFloat extends CastPrimitive {
 
     @Override
     public String dataType(Field field, Class fieldType, Database database) throws Exception {
-        return arrayOrList(field, database.getDialect().numeric(), database);
+        return arrayOrList(field, database.getDialect().doublePrecision(), database);
     }
 
 }

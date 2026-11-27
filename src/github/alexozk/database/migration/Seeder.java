@@ -1,19 +1,20 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.migration;
 
 import github.alexozk.database.Database;
 import java.io.InputStream;
 
 /**
+ * Implemented by a model that inserts initial rows when its table is created by {@link Migration}.
  *
  * @author alexo
  */
 public abstract interface Seeder {
 
+    /**
+     * Called once, right after the table is created.
+     *
+     * @param database the database where the table was created
+     */
     public void onCreateTable(Database database);
 //
 //    public static boolean json(Database database, List<Class<? extends Model>> models, File file) {

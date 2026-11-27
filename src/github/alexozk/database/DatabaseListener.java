@@ -1,15 +1,17 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database;
 
 /**
+ * Receives every SQL statement executed by any connection; register it in {@link Database#DEFAULT_LISTENER}.
  *
  * @author alexo
  */
 public interface DatabaseListener {
 
+    /**
+     * Called before a statement is executed.
+     *
+     * @param query the SQL text (with parameters, as formatted by the driver or the library)
+     * @param database the connection that runs it
+     */
     public void query(String query, Database database);
 }

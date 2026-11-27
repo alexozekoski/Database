@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation.primitive;
 
 import java.lang.annotation.ElementType;
@@ -11,6 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * Requires a {@code Boolean} field to have a specific value (for example accepted terms).
  *
  * @author alexozekoski
  */
@@ -18,6 +14,11 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface ValidationBoolean {
 
+    /**
+     * The only accepted value.
+     *
+     * @return the value
+     */
     public boolean value() default false;
 
 }

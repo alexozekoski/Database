@@ -1,16 +1,21 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package github.alexozk.database.model;
 
 import com.google.gson.JsonObject;
 
 /**
+ * {@link ModelListener} with empty callbacks; override only the ones you need.
+ *
+ * @param <T> the model type
  *
  * @author alexo
  */
 public class ModelListenerAdapter<T> implements ModelListener<T> {
+
+    /**
+     * Creates a listener whose methods do nothing until they are overridden.
+     */
+    public ModelListenerAdapter() {
+    }
 
     @Override
     public void onInsert(T model) {

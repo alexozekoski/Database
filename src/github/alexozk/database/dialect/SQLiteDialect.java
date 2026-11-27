@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.dialect;
 
 import github.alexozk.database.migration.Column;
@@ -15,10 +10,18 @@ import github.alexozk.database.query.QueryType;
 import github.alexozk.database.query.RenderedClause;
 
 /**
+ * SQLite dialect: double-quote quoting, {@code INTEGER PRIMARY KEY AUTOINCREMENT}, {@code GLOB}, {@code REGEXP} and
+ * {@code MATCH} operators and {@code LIMIT -1} for OFFSET-only queries. CREATE/DROP DATABASE are not supported.
  *
  * @author alexo
  */
 public class SQLiteDialect implements Dialect {
+
+    /**
+     * Creates the dialect. A {@link github.alexozk.database.SQLite} database already provides one through {@code getDialect()}.
+     */
+    public SQLiteDialect() {
+    }
 
     @Override
     public RenderedClause where(CreatedClause clause, QueryType type) {
@@ -114,13 +117,13 @@ public class SQLiteDialect implements Dialect {
         return value;
     }
 
-
     @Override
     public RenderedClause limitForOffset(QueryType type) {
         java.util.Objects.requireNonNull(type, "type");
         return new RenderedClause("-1");
     }
 
+    /** Operators accepted in conditions; anything else is refused (see {@link #allowsOperator(String)}). */
     private static final String[] OPERATORS = {
         "=", "<>", ">", "<", ">=", "<=", "LIKE", "NOT LIKE", "GLOB", "BETWEEN", "IS",
         "IS NULL", "IS NOT NULL", "IN", "NOT IN", "REGEXP", "MATCH"
@@ -213,7 +216,7 @@ public class SQLiteDialect implements Dialect {
 
     @Override
     public String createTable(String table) {
-        return "CREATE TABLE \"" + table + "\"";
+        return "CREATE TABLE " + Dialect.quoteName(this, table);
     }
 
     @Override
@@ -238,7 +241,7 @@ public class SQLiteDialect implements Dialect {
 
     @Override
     public String dropIndex(String index, String table, String... columns) {
-        return "DROP INDEX \"" + index + "\"";
+        return "DROP INDEX " + Dialect.quoteName(this, index);
     }
 
     @Override
@@ -280,9 +283,7 @@ public class SQLiteDialect implements Dialect {
                 sb.append("\n");
             }
             sb.append("ALTER TABLE ");
-            sb.append(carrot());
-            sb.append(table.getName());
-            sb.append(carrot());
+            sb.append(Dialect.quoteName(this, table.getName()));
             sb.append("\nADD COLUMN ");
             sb.append(col.toString());
             sb.append(";");
@@ -301,11 +302,9 @@ public class SQLiteDialect implements Dialect {
                 sb.append("\n");
             }
             sb.append("ALTER TABLE ");
-            sb.append(carrot());
-            sb.append(table.getName());
-            sb.append(carrot());
-            sb.append("\nDROP ");
-            sb.append(col.getName());
+            sb.append(Dialect.quoteName(this, table.getName()));
+            sb.append(" DROP COLUMN ");
+            sb.append(Dialect.quoteName(this, col.getName()));
             sb.append(";");
         }
         return sb.toString();
@@ -319,6 +318,60 @@ public class SQLiteDialect implements Dialect {
     @Override
     public String carrot() {
         return "\"";
+    }
+
+    /** SQLite stores any value in any column: only a change of type affinity matters. */
+    @Override
+    public boolean sameType(String declared, String target) {
+        return declared == null || target == null
+                || Dialect.sqliteAffinity(declared).equals(Dialect.sqliteAffinity(target));
+    }
+
+    /** SQLite has no ALTER COLUMN TYPE: the table is rebuilt by {@code SQLite.getRebuildTableQueries}. */
+    @Override
+    public String[] changeColumnType(Table table, Column column) {
+        return null;
+    }
+
+    /**
+     * SQLite cannot alter {@code NOT NULL} or {@code DEFAULT}, so those changes return {@code null} and the table is
+     * rebuilt by {@code SQLite.getRebuildFlagsQueries}. {@code UNIQUE} alone is changed with a unique index, unless
+     * the column is unique through a constraint of the table ({@code sqlite_autoindex_...}), which also needs a
+     * rebuild.
+     */
+    @Override
+    public String[] changeColumnFlags(Table table, Column column) {
+        if (column.isNotnullChanged() || column.isDefaultChanged() || column.isListForeignKeyStale()) {
+            return null;
+        }
+        if (!column.isUniqueChanged()) {
+            return new String[0];
+        }
+        if (column.getTarget().isUnique()) {
+            return new String[]{"CREATE UNIQUE INDEX " + Dialect.quoteName(this, table.getName() + "_" + column.getName() + "_key")
+                + " ON " + Dialect.quoteName(this, table.getName()) + " (" + Dialect.quoteName(this, column.getName()) + ")"};
+        }
+        String index = column.getUniqueIndexName();
+        if (index == null || index.startsWith("sqlite_autoindex_")) {
+            return null;
+        }
+        return new String[]{"DROP INDEX " + Dialect.quoteName(this, index)};
+    }
+
+    @Override
+    public String doublePrecision() {
+        return "DOUBLE PRECISION";
+    }
+
+    /** Single quotes are doubled. */
+    @Override
+    public String stringLiteral(String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
+    @Override
+    public String binaryLiteral(byte[] value) {
+        return "X'" + Dialect.hex(value) + "'";
     }
 
     @Override

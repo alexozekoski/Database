@@ -1,3 +1,5 @@
+package github.alexozk.database;
+
 import github.alexozk.database.Database;
 import github.alexozk.database.MySQL;
 import github.alexozk.database.PostgreSQL;

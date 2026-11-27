@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.dialect;
 
 import github.alexozk.database.migration.Column;
@@ -15,10 +10,18 @@ import github.alexozk.database.query.QueryType;
 import github.alexozk.database.query.RenderedClause;
 
 /**
+ * MySQL dialect: backtick quoting, {@code INT}/{@code BIGINT} with {@code AUTO_INCREMENT}, {@code DATETIME},
+ * {@code BLOB}, {@code REGEXP}/{@code RLIKE} operators and {@code LIMIT 18446744073709551615} for OFFSET-only queries.
  *
  * @author alexo
  */
 public class MySQLDialect implements Dialect {
+
+    /**
+     * Creates the dialect. A {@link github.alexozk.database.MySQL} database already provides one through {@code getDialect()}.
+     */
+    public MySQLDialect() {
+    }
 
     @Override
     public RenderedClause where(CreatedClause clause, QueryType type) {
@@ -114,13 +117,13 @@ public class MySQLDialect implements Dialect {
         return value;
     }
 
-
     @Override
     public RenderedClause limitForOffset(QueryType type) {
         java.util.Objects.requireNonNull(type, "type");
         return new RenderedClause("18446744073709551615");
     }
 
+    /** Operators accepted in conditions; anything else is refused (see {@link #allowsOperator(String)}). */
     private static final String[] OPERATORS = {
         "=", "<>", ">", "<", ">=", "<=", "LIKE", "NOT LIKE", "BETWEEN", "IS",
         "IS NULL", "IS NOT NULL", "IN", "NOT IN", "REGEXP", "RLIKE"
@@ -228,17 +231,17 @@ public class MySQLDialect implements Dialect {
 
     @Override
     public String createTable(String table) {
-        return "CREATE TABLE `" + table + "`";
+        return "CREATE TABLE " + Dialect.quoteName(this, table);
     }
 
     @Override
     public String createDatabase(String database) {
-        return "CREATE DATABASE `" + database + "`";
+        return "CREATE DATABASE " + Dialect.quoteName(this, database);
     }
 
     @Override
     public String dropDatabase(String database) {
-        return "DROP DATABASE `" + database + "`";
+        return "DROP DATABASE " + Dialect.quoteName(this, database);
     }
 
     @Override
@@ -248,7 +251,7 @@ public class MySQLDialect implements Dialect {
 
     @Override
     public String dropIndex(String index, String table, String... columns) {
-        return "DROP INDEX `" + index + "` ON `" + table + "`";
+        return "DROP INDEX " + Dialect.quoteName(this, index) + " ON " + Dialect.quoteName(this, table);
     }
 
     @Override
@@ -282,7 +285,7 @@ public class MySQLDialect implements Dialect {
     @Override
     public String addColumn(Table table, Column[] cols) {
         StringBuilder sb = new StringBuilder();
-        sb.append("ALTER TABLE `").append(table.getName()).append("`");
+        sb.append("ALTER TABLE ").append(Dialect.quoteName(this, table.getName()));
         boolean first = true;
         for (Column col : cols) {
             if (!first) {
@@ -298,14 +301,14 @@ public class MySQLDialect implements Dialect {
     @Override
     public String dropColumn(Table table, Column[] cols) {
         StringBuilder sb = new StringBuilder();
-        sb.append("ALTER TABLE `").append(table.getName()).append("`");
+        sb.append("ALTER TABLE ").append(Dialect.quoteName(this, table.getName()));
         boolean first = true;
         for (Column col : cols) {
             if (!first) {
                 sb.append(",");
             }
             first = false;
-            sb.append("\nDROP COLUMN `").append(col.getName()).append("`");
+            sb.append("\nDROP COLUMN ").append(Dialect.quoteName(this, col.getName()));
         }
         sb.append(";");
         return sb.toString();
@@ -319,5 +322,69 @@ public class MySQLDialect implements Dialect {
     @Override
     public String carrot() {
         return "`";
+    }
+
+    @Override
+    public boolean sameType(String declared, String target) {
+        return Dialect.sameCanonicalType(declared, target);
+    }
+
+    /** {@code MODIFY COLUMN} with the type, nullability and default of the model definition. */
+    @Override
+    public String[] changeColumnType(Table table, Column column) {
+        Column target = column.getTarget();
+        StringBuilder sb = new StringBuilder("ALTER TABLE ").append(Dialect.quoteName(this, table.getName()))
+                .append(" MODIFY COLUMN ").append(Dialect.quoteName(this, column.getName())).append(' ')
+                .append(target.getType()).append(target.isNotnull() ? " NOT NULL" : " NULL");
+        if (target.getDefaultValue() != null) {
+            sb.append(" DEFAULT ").append(target.getDefaultValue());
+        }
+        return new String[]{sb.toString()};
+    }
+
+    /**
+     * {@code MODIFY COLUMN} with the type, nullability and default of the model definition; {@code UNIQUE} is added
+     * as a constraint and removed with {@code DROP INDEX}.
+     */
+    @Override
+    public String[] changeColumnFlags(Table table, Column column) {
+        Column target = column.getTarget();
+        String quotedTable = Dialect.quoteName(this, table.getName());
+        java.util.List<String> sql = new java.util.ArrayList<>();
+        if (column.isNotnullChanged() || column.isDefaultChanged()) {
+            StringBuilder sb = new StringBuilder("ALTER TABLE ").append(quotedTable).append(" MODIFY COLUMN ")
+                    .append(Dialect.quoteName(this, column.getName())).append(' ').append(target.getType())
+                    .append(target.isNotnull() ? " NOT NULL" : " NULL");
+            if (target.getDefaultValue() != null) {
+                sb.append(" DEFAULT ").append(target.getDefaultValue());
+            }
+            sql.add(sb.toString());
+        }
+        if (column.isUniqueChanged()) {
+            if (target.isUnique()) {
+                sql.add("ALTER TABLE " + quotedTable + " ADD CONSTRAINT "
+                        + Dialect.quoteName(this, table.getName() + "_" + column.getName() + "_key")
+                        + " UNIQUE (" + Dialect.quoteName(this, column.getName()) + ")");
+            } else if (column.getUniqueIndexName() != null) {
+                sql.add("ALTER TABLE " + quotedTable + " DROP INDEX " + Dialect.quoteName(this, column.getUniqueIndexName()));
+            }
+        }
+        return sql.toArray(new String[0]);
+    }
+
+    @Override
+    public String doublePrecision() {
+        return "DOUBLE PRECISION";
+    }
+
+    @Override
+    public String binaryLiteral(byte[] value) {
+        return "X'" + Dialect.hex(value) + "'";
+    }
+
+    /** MySQL treats the backslash as an escape character inside string literals, so it is doubled too. */
+    @Override
+    public String stringLiteral(String value) {
+        return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'";
     }
 }

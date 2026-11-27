@@ -1,28 +1,29 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
-import com.google.gson.JsonParser;
 import github.alexozk.database.Database;
 import github.alexozk.database.model.Model;
 import java.lang.reflect.Field;
 import java.util.List;
 
 /**
+ * Cast for Gson {@code JsonElement}, {@code JsonObject} and {@code JsonArray} fields, stored as JSON text.
  *
  * @author alexo
  */
 public class CastJson extends CastPrimitive {
 
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastJson() {
+    }
+
     @Override
     public JsonElement sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
         if (sqlvalue != null && String.class.isInstance(sqlvalue)) {
-            return JsonParser.parseString((java.lang.String) sqlvalue);
+            return CastUtil.parseStored((java.lang.String) sqlvalue);
         }
         return null;
     }

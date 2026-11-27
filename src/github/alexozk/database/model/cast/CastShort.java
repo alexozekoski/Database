@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -15,10 +10,17 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
+ * Cast for {@code short}/{@link Short} fields.
  *
  * @author alexo
  */
 public class CastShort extends CastPrimitive {
+
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastShort() {
+    }
 
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
@@ -40,7 +42,8 @@ public class CastShort extends CastPrimitive {
             return null;
         }
         try {
-            return value.getAsShort();
+            // exact: a fraction or a value outside the range becomes null instead of being truncated or wrapped
+            return value.getAsBigDecimal().shortValueExact();
         } catch (Exception ex) {
             LogDatabase.printWarning(ex);
             return null;

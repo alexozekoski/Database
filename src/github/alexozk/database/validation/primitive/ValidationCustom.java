@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation.primitive;
 
 import github.alexozk.database.validation.Validation;
@@ -12,6 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * Applies custom {@link Validation} classes to a field; each needs a public no-argument constructor.
  *
  * @author alexozekoski
  */
@@ -19,6 +15,11 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface ValidationCustom {
 
+    /**
+     * The rules to apply.
+     *
+     * @return the rule classes
+     */
     public Class<? extends Validation>[] value();
 
 }

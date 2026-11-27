@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database;
 
 import com.google.gson.JsonArray;
@@ -19,26 +14,47 @@ import java.sql.Statement;
 import java.util.Properties;
 
 /**
+ * PostgreSQL connection ({@code jdbc:postgresql://host:port/database}) using {@link PostgreSQLDialect}.
+ *
+ * <p>Connect, socket and login timeouts and the application name are passed to the driver.</p>
  *
  * @author alexozekoski
  */
 public class PostgreSQL extends Database {
 
+    /** JDBC sub-protocol: {@value}. */
     public static final String JDBC = "postgresql";
 
+    /** Display name: {@value}. */
     public static final String NAME = "PostgreSQL";
 
+    /** Shared dialect instance. */
     public static final Dialect DIALECT = new PostgreSQLDialect();
 
+    /**
+     * Creates a connection from a JSON configuration (see {@link Database#create(JsonObject)}).
+     *
+     * @param json the configuration
+     */
     public PostgreSQL(JsonObject json) {
         super(json);
         setJdbc(JDBC);
     }
 
+    /**
+     * Creates a connection.
+     *
+     * @param host the server host
+     * @param port the server port, usually {@code 5432}
+     * @param user the user name
+     * @param password the password
+     * @param database the database, or {@code null} to connect to the server only
+     */
     public PostgreSQL(String host, Integer port, String user, String password, String database) {
         super(JDBC, host, port, user, password, database);
     }
 
+    /** Creates an unconfigured connection. */
     public PostgreSQL() {
     }
 
@@ -118,7 +134,44 @@ public class PostgreSQL extends Database {
         long last = obj.get("last_value").getAsLong();
         boolean called = obj.get("is_called").getAsBoolean();
 
-        return called ? last + 1 : last; // increment_by = 1 assumido
+        return called ? last + 1 : last; // assumes increment_by = 1
+    }
+
+    /** Reads {@code format_type()} from {@code pg_attribute}, for example {@code character varying(80)}. */
+    @Override
+    protected java.util.Map<String, String> getDeclaredColumnTypes(String table) throws SQLException {
+        try {
+            JsonArray rows = tryExecuteAsJsonObject("SELECT a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type"
+                    + " FROM pg_attribute a WHERE a.attrelid = to_regclass(quote_ident(?)) AND a.attnum > 0"
+                    + " AND NOT a.attisdropped", table).getAsJsonArray("body");
+            java.util.Map<String, String> types = new java.util.HashMap<>();
+            for (int i = 0; i < rows.size(); i++) {
+                JsonObject row = rows.get(i).getAsJsonObject();
+                types.put(row.get("name").getAsString(), row.get("type").getAsString());
+            }
+            return types;
+        } catch (SQLException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new SQLException(ex);
+        }
+    }
+
+    /** {@code setval} to {@code MAX(column) + 1} (not yet used), or nothing when the column has no sequence. */
+    @Override
+    public void syncSequence(String table, String column) throws SQLException {
+        Dialect dialect = getDialect();
+        String sql = "SELECT setval(seq, COALESCE((SELECT MAX(" + Dialect.quoteName(dialect, column) + ") FROM "
+                + Dialect.quoteName(dialect, table) + "), 0) + 1, false) FROM (SELECT pg_get_serial_sequence("
+                + dialect.stringLiteral(Dialect.quoteName(dialect, table)) + ", " + dialect.stringLiteral(column) + ") AS seq) s"
+                + " WHERE seq IS NOT NULL";
+        try {
+            tryExecuteAsJson(sql);
+        } catch (SQLException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new SQLException(ex);
+        }
     }
 
     @Override

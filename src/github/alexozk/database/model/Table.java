@@ -1,29 +1,42 @@
 package github.alexozk.database.model;
 
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
-
-
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * Declares the table of a model class.
+ *
+ * <pre>{@code
+ * @Table("users")
+ * public class User extends ModelSerial<User> { ... }
+ * }</pre>
  *
  * @author Usuario
  */
-
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface Table
 {
+    /**
+     * Table name.
+     *
+     * @return the table name
+     */
     public String value() default "";
     
+    /**
+     * Reserved for table-level index definitions.
+     *
+     * @return the index definition
+     */
     public String index() default "";
     
+    /**
+     * Optional database (schema) name of the table.
+     *
+     * @return the database name
+     */
     public String database() default "";
 }

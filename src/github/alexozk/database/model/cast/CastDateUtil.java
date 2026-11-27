@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.model.cast;
 
 import com.google.gson.JsonElement;
@@ -13,19 +8,28 @@ import java.util.Date;
 import java.util.List;
 
 /**
+ * Cast for {@link java.util.Date} fields.
  *
  * @author alexo
  */
 public class CastDateUtil extends CastPrimitive {
 
+    /**
+     * Creates the converter; models use it through {@link CastUtil} and the field type.
+     */
+    public CastDateUtil() {
+    }
+
     @Override
     public Object sqlToField(Model model, List<Model> stack, Field field, Class fieldType, Object sqlvalue) throws Exception {
-        return CastUtil.toDate(sqlvalue);
+        Date value = CastUtil.toDateUtil(sqlvalue);
+        return value == null ? null : new Date(value.getTime());
     }
 
     @Override
     public Object fieldToSql(Model model, Field field, Class fieldType, Object obValue, boolean where) throws Exception {
-        return new java.sql.Date(((Date) obValue).getTime());
+        // bound as a TIMESTAMP so the time of day is kept (java.sql.Date would drop it)
+        return obValue == null ? null : new java.sql.Timestamp(((Date) obValue).getTime());
     }
 
     @Override

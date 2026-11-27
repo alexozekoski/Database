@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.validation;
 
 import github.alexozk.database.model.Column;
@@ -12,10 +7,17 @@ import github.alexozk.database.validation.primitive.ValidationBoolean;
 import java.lang.reflect.Field;
 
 /**
+ * Applies {@link github.alexozk.database.validation.primitive.ValidationBoolean} to {@code Boolean} values.
  *
  * @author alexo
  */
 public class BooleanValidation implements Validation {
+
+    /**
+     * Creates the validation; models run it from {@code validate()}.
+     */
+    public BooleanValidation() {
+    }
 
     @Override
     public void valid(Model model, Field field, Column column, Object value, Validator validator) {

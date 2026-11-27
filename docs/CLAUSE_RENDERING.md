@@ -65,21 +65,23 @@ As convenções legadas de funções SQL em seleção/agrupamento/ordenação s�
 - `IS` estruturado aceita `Boolean` ou `null` e gera somente as palavras-chave controladas `TRUE`, `FALSE` ou `NULL`, evitando um placeholder em posição não aceita por PostgreSQL/MySQL. Para outras expressões específicas de SQLite, use raw.
 - Valores negativos de paginação são rejeitados. A paginação estruturada é suportada em `SELECT`; paginação de escrita não faz parte do contrato portátil.
 - `OFFSET` sem limite recebe `LIMIT -1` em SQLite e `LIMIT 18446744073709551615` em MySQL. PostgreSQL não precisa de limite implícito.
-- O suporte de JOIN depende da versão do servidor. Por exemplo, o SQLite 3.34 incluído no projeto não executa RIGHT JOIN; raw não adiciona suporte a recursos ausentes no servidor.
+- O suporte de JOIN depende da versão do servidor. Por exemplo, o SQLite só executa RIGHT JOIN a partir da versão 3.39 (o driver incluído no projeto agora é o 3.54.1.0); raw não adiciona suporte a recursos ausentes no servidor.
 
 ## Verificação
 
-O teste independente `tests/ClauseRenderingTest.java` verifica os três renderizadores, integração com o builder e execução SQLite em memória. Não precisa de banco externo nem cria arquivos de banco.
+O teste independente `test/github/alexozk/database/ClauseRenderingTest.java` verifica os três renderizadores, integração com o builder e execução SQLite em memória. Não precisa de banco externo nem cria arquivos de banco.
 
 Na raiz do projeto, com JDK 17 ou posterior (PowerShell):
 
 ```powershell
 $taskBuild = Join-Path ([System.IO.Path]::GetTempPath()) ('database-tests-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $taskBuild | Out-Null
-$taskSources = @(rg --files src tests -g '*.java')
+$taskSources = @(rg --files src test -g '*.java')
 javac --release 17 -encoding UTF-8 -cp 'lib/*' -d $taskBuild $taskSources
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
-java -cp "$taskBuild;lib/*" ClauseRenderingTest
+java -cp "$taskBuild;lib/*" github.alexozk.database.ClauseRenderingTest
 ```
+
+Para executar todas as suítes de uma vez, use `github.alexozk.database.RunAllTest` no lugar de `ClauseRenderingTest` (veja a seção *Running the tests* do README).
 
 Os testes de PostgreSQL e MySQL validam SQL e parâmetros sem conexão de rede. A execução real nesses servidores depende de ambientes de teste próprios; não foi realizada nesta implementação.

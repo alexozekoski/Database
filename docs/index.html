@@ -2,600 +2,753 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Java UniversalJDBC documentation with connection, query, model, migration, validation, transaction, and pool examples.">
-  <title>Java UniversalJDBC | Documentation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniversalJDBC: one Java API for PostgreSQL, MySQL and SQLite</title>
+  <meta name="description" content="UniversalJDBC documentation: connect, query, map models, migrate, validate and test a Java JDBC layer for PostgreSQL, MySQL and SQLite.">
+  <meta name="theme-color" content="#14213d">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <div class="page-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-badge">JDBC</span>
-        <div>
-          <h1>UniversalJDBC</h1>
-          <p>Complete library documentation</p>
-        </div>
-      </div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-      <nav class="nav">
-        <a href="#introduction">Introduction</a>
-        <a href="#connection">Connection</a>
-        <a href="#query">Query Builder</a>
-        <a href="#model">Model</a>
-        <a href="#crud">CRUD</a>
-        <a href="#listeners">Listeners</a>
-        <a href="#validation">Validation</a>
-        <a href="#transaction">Transaction</a>
-        <a href="#thread">Safe Thread</a>
-        <a href="#pools">Pools</a>
-        <a href="#json">JsonObject</a>
-        <a href="#migration">Migration</a>
-        <a href="#extra">Extras</a>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="wordmark" href="#top"><img src="favicon.svg" alt="" width="30" height="30">UniversalJDBC</a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#architecture">How it works</a>
+        <a href="#integrate">Integrate</a>
+        <a href="#reference">Reference</a>
+        <a href="#tests">Tests</a>
+        <a href="#issues">Fixes</a>
+        <a href="https://github.com/alexozekoski/Database">GitHub</a>
       </nav>
+    </div>
+  </header>
 
-      <div class="sidebar-note">
-        <strong>Compatibility</strong>
-        <p>Java 8, PostgreSQL, MySQL, SQLite, and Firebird.</p>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div>
+          <h1>One Java API, three SQL dialects.</h1>
+          <p class="lede">UniversalJDBC wraps JDBC for PostgreSQL, MySQL and SQLite. Write a query once in Java: the dialect
+            quotes the names, binds every value and handles each database's quirks.</p>
+          <div class="actions">
+            <a class="button primary" href="#integrate">Start integrating</a>
+            <a class="button secondary" href="https://github.com/alexozekoski/Database">Source on GitHub</a>
+          </div>
+          <dl class="facts">
+            <dt>Requires</dt><dd>Java 17 or newer, Gson 2.15.0</dd>
+            <dt>Drivers</dt><dd>PostgreSQL 42.7.14, MySQL Connector/J 26.10.0, SQLite 3.54.1.0</dd>
+            <dt>Returns</dt><dd>JsonArray, JsonObject or your own model classes</dd>
+          </dl>
+        </div>
+
+        <figure class="prism" data-dialect="pg" aria-label="The same Java query rendered for each database">
+          <div class="prism-examples" role="group" aria-label="Example">
+            <button type="button" data-example="page" aria-pressed="true">Filter and paginate</button>
+            <button type="button" data-example="skip" aria-pressed="false">Skip rows</button>
+            <button type="button" data-example="ilike" aria-pressed="false">ILIKE search</button>
+            <button type="button" data-example="drop" aria-pressed="false">Drop table</button>
+          </div>
+          <div class="prism-source">
+            <span class="prism-caption">You write</span>
+            <pre><code class="lang-java" id="prism-java">db.query().table(&quot;users&quot;)
+    .select(&quot;id&quot;, &quot;name&quot;)
+    .where(&quot;city&quot;, &quot;Recife&quot;)
+    .where(&quot;age&quot;, &quot;&gt;=&quot;, 18)
+    .orderByDesc(&quot;id&quot;)
+    .limit(20).offset(40);</code></pre>
+          </div>
+          <div class="prism-tabs" role="tablist" aria-label="Database">
+            <button type="button" role="tab" id="tab-pg" data-dialect="pg" aria-selected="true" aria-controls="prism-output">PostgreSQL</button>
+            <button type="button" role="tab" id="tab-my" data-dialect="my" aria-selected="false" aria-controls="prism-output" tabindex="-1">MySQL</button>
+            <button type="button" role="tab" id="tab-lite" data-dialect="lite" aria-selected="false" aria-controls="prism-output" tabindex="-1">SQLite</button>
+          </div>
+          <div class="prism-output" id="prism-output" role="tabpanel" aria-labelledby="tab-pg" aria-live="polite">
+            <span class="prism-caption" id="prism-result-caption">The library sends</span>
+            <pre><code id="prism-sql">SELECT <span class="ident">"users"."id"</span>, <span class="ident">"users"."name"</span>
+FROM <span class="ident">"users"</span>
+WHERE <span class="ident">"users"."city"</span> = ?
+  AND <span class="ident">"users"."age"</span> &gt;= ?
+ORDER BY <span class="ident">"users"."id"</span> DESC
+LIMIT ? OFFSET ?</code></pre>
+            <div class="prism-params" id="prism-params"><span>Bound parameters</span><span class="param">"Recife"</span><span class="param">18</span><span class="param">20</span><span class="param">40</span></div>
+            <p class="prism-note" id="prism-note">Values never touch the SQL text: they travel as JDBC parameters.</p>
+          </div>
+        </figure>
       </div>
-    </aside>
+    </section>
 
-    <main class="content">
-      <section class="hero">
-        <div class="hero-copy">
-          <span class="eyebrow">Library docs</span>
-          <h2>A flexible JDBC layer for SQL, JSON, Models, and pools</h2>
-          <p>
-            This library simplifies querying, inserting, updating, and reading database results with a fluent API.
-            You can use raw SQL, a chained query builder, or model classes with annotations.
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="https://github.com/alexozekoski/Database">View on GitHub</a>
-            <a class="button ghost" href="https://github.com/alexozekoski/Database/tree/main">Open README</a>
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="architecture-title">How a call reaches the database</h2>
+          <p>Your code talks to one of three entry points. They all hand clauses to a <code>Dialect</code>, which renders
+            SQL for the engine behind the connection.</p>
+        </div>
+        <div class="flow">
+          <div class="flow-stage">
+            <h3>Your code</h3>
+            <p>Raw SQL, the query builder, or annotated models.</p>
+            <ul><li>executeAsJson(sql, ...)</li><li>db.query().table(...)</li><li>db.query(User.class)</li></ul>
+          </div>
+          <div class="flow-stage">
+            <h3>Clauses</h3>
+            <p>Where, set, join, order and paging become structured clauses with their values kept apart.</p>
+            <ul><li>Query / QueryModel</li><li>CreatedClause</li><li>Model, ModelUtil, Cast</li></ul>
+          </div>
+          <div class="flow-stage">
+            <h3>Dialect</h3>
+            <p>Quotes names, checks operators and directions, renders pagination and DDL.</p>
+            <ul><li>PostgreSQLDialect</li><li>MySQLDialect</li><li>SQLiteDialect</li></ul>
+          </div>
+          <div class="flow-stage">
+            <h3>JDBC</h3>
+            <p>A prepared statement with bound parameters on one connection.</p>
+            <div class="engines">
+              <div class="engine pg">PostgreSQL<small>postgresql-42.7.14</small></div>
+              <div class="engine my">MySQL<small>mysql-connector-j 26.10.0</small></div>
+              <div class="engine lite">SQLite<small>sqlite-jdbc 3.54.1.0</small></div>
+            </div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="hero-panel">
-          <div class="stat-grid">
-            <div class="stat-card">
-              <span>Connections</span>
-              <strong>4 drivers</strong>
+    <section class="section" id="integrate" aria-labelledby="integrate-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="integrate-title">Integrate it in ten steps</h2>
+          <p>From an empty project to models, migrations and a passing test run. Each step builds on the previous one.</p>
+        </div>
+        <div class="guide">
+          <nav class="rail" aria-label="Integration steps">
+            <ol>
+<li><a href="#step-install">Add the jars</a></li>
+<li><a href="#step-connect">Open a connection</a></li>
+<li><a href="#step-sql">Run SQL and read JSON</a></li>
+<li><a href="#step-query">Build queries in Java</a></li>
+<li><a href="#step-model">Map a model</a></li>
+<li><a href="#step-schema">Create the schema</a></li>
+<li><a href="#step-validate">Validate and react to changes</a></li>
+<li><a href="#step-transactions">Group work in transactions</a></li>
+<li><a href="#step-threads">Share connections between threads</a></li>
+<li><a href="#step-verify">Check everything with RunAllTest</a></li>
+            </ol>
+          </nav>
+          <ol class="steps">
+<li class="step" id="step-install">
+<h3>Add the jars</h3>
+<p>Build the library with NetBeans (<em>Clean and Build</em>) or <code>ant jar</code>. You need Java 17 or newer, the
+library jar, Gson and the JDBC driver of each database you use.</p>
+<div class="code"><span class="file">Files to put on the classpath</span><pre><code class="lang-text">dist/Database.jar
+dist/lib/gson-2.15.0.jar                always
+dist/lib/postgresql-42.7.14.jar         PostgreSQL
+dist/lib/mysql-connector-j-26.10.0.jar  MySQL
+dist/lib/sqlite-jdbc-3.54.1.0.jar       SQLite</code></pre></div>
+<div class="code"><span class="file">Terminal</span><pre><code class="lang-shell"># Linux / macOS
+java -cp &quot;dist/Database.jar:dist/lib/*&quot; com.example.App
+# Windows
+java -cp &quot;dist/Database.jar;dist/lib/*&quot; com.example.App</code></pre></div>
+</li>
+<li class="step" id="step-connect">
+<h3>Open a connection</h3>
+<p>Each database has its own class with the same API. The port is an <code>Integer</code>. SQLite takes a file path
+(created when missing) or <code>:memory:</code>.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">PostgreSQL postgres = new PostgreSQL(&quot;localhost&quot;, 5432, &quot;user&quot;, &quot;password&quot;, &quot;app&quot;);
+MySQL mysql = new MySQL(&quot;127.0.0.1&quot;, 3306, &quot;root&quot;, &quot;password&quot;, &quot;app&quot;);
+SQLite sqlite = new SQLite(&quot;data/app.db&quot;);
+
+postgres.tryConnect();          // throws SQLException with the driver message
+boolean ok = mysql.connect();   // returns false instead of throwing</code></pre></div>
+<p class="muted">Every operation comes in two flavours: <code>tryXxx</code> throws, <code>xxx</code> returns
+<code>false</code>, <code>null</code> or <code>-1</code>. Call <code>LogDatabase.enable()</code> to print the errors the
+second flavour swallows.</p>
+<p>To read the connection from configuration, use the factory:</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">JsonObject config = new JsonObject();
+config.addProperty(&quot;jdbc&quot;, &quot;postgresql&quot;);          // &quot;postgresql&quot;, &quot;mysql&quot; or &quot;sqlite&quot;
+config.addProperty(&quot;host&quot;, &quot;localhost&quot;);
+config.addProperty(&quot;port&quot;, 5432);
+config.addProperty(&quot;user&quot;, &quot;postgres&quot;);
+config.addProperty(&quot;password&quot;, &quot;postgres&quot;);
+config.addProperty(&quot;database&quot;, &quot;shop&quot;);
+// optional: connect_timeout, login_timeout, socket_timeout, application_name
+config.addProperty(&quot;application_name&quot;, &quot;my-app&quot;);
+Database db = Database.create(config);             // null for an unknown &quot;jdbc&quot;
+db.tryConnect();</code></pre></div>
+</li>
+<li class="step" id="step-sql">
+<h3>Run SQL and read JSON</h3>
+<p>Values go after the SQL and are bound as parameters. Results come back as Gson objects.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">db.tryExecuteUpdate(&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;, &quot;Ana&quot;, 31);
+
+JsonArray rows = db.executeAsJson(&quot;SELECT id, name FROM users WHERE age &gt; ?&quot;, 18);
+// [{&quot;id&quot;:1,&quot;name&quot;:&quot;Ana&quot;}]
+
+JsonObject table = db.executeAsJsonObject(&quot;SELECT id, name FROM users&quot;);
+// {&quot;head&quot;:[&quot;id&quot;,&quot;name&quot;],&quot;body&quot;:[{&quot;id&quot;:1,&quot;name&quot;:&quot;Ana&quot;}]}
+
+db.tryExecute(rs -&gt; {
+    while (rs.next()) System.out.println(rs.getString(&quot;name&quot;));
+}, &quot;SELECT name FROM users WHERE id &gt; ?&quot;, 0);</code></pre></div>
+<div class="callout"><p>The overloads without parameters run the text exactly as given. Never concatenate user input
+into SQL: pass it as a parameter.</p></div>
+</li>
+<li class="step" id="step-query">
+<h3>Build queries in Java</h3>
+<p><code>db.query()</code> returns a fluent builder. Identifiers are quoted for the current dialect, operators and sort
+directions are checked against a whitelist and every value becomes a <code>?</code>.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">JsonArray page = db.query().table(&quot;users&quot;)
+        .select(&quot;id&quot;, &quot;name&quot;, &quot;email&quot;)
+        .where(&quot;active&quot;, true)
+        .where(&quot;age&quot;, &quot;&gt;=&quot;, 18)
+        .whereIn(&quot;city&quot;, Arrays.asList(&quot;Recife&quot;, &quot;Natal&quot;))
+        .openParentheses()
+            .where(&quot;role&quot;, &quot;admin&quot;).orWhere(&quot;role&quot;, &quot;editor&quot;)
+        .closeParentheses()
+        .orderByAsc(&quot;name&quot;)
+        .limit(20).offset(40)
+        .getAsJsonArray();
+
+long total = db.query().table(&quot;users&quot;).where(&quot;active&quot;, true).count();</code></pre></div>
+<div class="code-pair">
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">db.query().table(&quot;users&quot;)
+    .set(&quot;name&quot;, &quot;Ana&quot;).set(&quot;age&quot;, 31)
+    .tryExecuteInsert(keys -&gt; {
+        if (keys != null &amp;&amp; keys.next()) {
+            System.out.println(keys.getLong(1));
+        }
+    });</code></pre></div>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">db.query().table(&quot;users&quot;)
+    .set(&quot;name&quot;, &quot;Ana Maria&quot;)
+    .where(&quot;id&quot;, 1)
+    .tryExecuteUpdate();
+
+db.query().table(&quot;users&quot;)
+    .where(&quot;id&quot;, 1)
+    .tryExecuteDelete();</code></pre></div>
+</div>
+<p><code>select</code>, <code>orderBy</code> and <code>groupBy</code> also take simple expressions such as
+<code>count(*) AS total</code>, <code>round(avg(price), 2)</code> or <code>lower(name)</code>. They are checked
+against a list of side-effect-free functions and rendered again with every column name quoted; subqueries,
+<code>;</code>, comments and other functions throw <code>IllegalArgumentException</code>.</p>
+<p>Need an expression the builder does not model? Raw fragments are explicit and still take bound values:
+<code>whereRaw("LOWER(name) = LOWER(?)", "ANA")</code>, <code>CreatedClause.raw(...)</code>,
+<code>selectRaw(...)</code>, <code>orderByRaw(...)</code>, <code>groupByRaw(...)</code>. Never put user input in
+them.</p>
+</li>
+<li class="step" id="step-model">
+<h3>Map a model</h3>
+<p>Annotate public fields with <code>@Column</code> and extend <code>ModelSerial</code> to get <code>id</code>,
+<code>created</code> and <code>updated</code> for free.</p>
+<div class="code"><span class="file">User.java</span><pre><code class="lang-java">@Table(&quot;users&quot;)
+public class User extends ModelSerial&lt;User&gt; {
+
+    @Column(value = &quot;name&quot;, notnull = true, varchar = 120, index = true)
+    public String name;
+
+    @Column(value = &quot;email&quot;, unique = true)
+    public String email;
+
+    @Column(&quot;age&quot;)
+    public Integer age;
+
+    @Column(value = &quot;password_hash&quot;, json = false)   // never exported by toJson()
+    public String passwordHash;
+
+    public User() { }
+
+    public User(Database database) { super(database); }
+}</code></pre></div>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">User user = new User(db);
+user.name = &quot;Ana&quot;;
+user.tryInsert();                         // fills id, created, updated
+user.age = 31;
+user.tryUpdate(&quot;age&quot;);                    // only some columns
+user.tryRefresh();
+user.tryDelete();
+
+ModelList&lt;User&gt; adults = db.query(User.class)
+        .where(&quot;age&quot;, &quot;&gt;=&quot;, 18)
+        .orderByAsc(&quot;name&quot;)
+        .tryGet();
+User ana = db.query(User.class).where(&quot;email&quot;, &quot;ana@example.com&quot;).tryFirst();
+JsonArray json = adults.toJson(&quot;id&quot;, &quot;name&quot;);
+
+JsonObject body = JsonParser.parseString(requestBody).getAsJsonObject();
+User fromRequest = new User().set(body);</code></pre></div>
+<p class="muted">Field types: <code>String</code>, numbers and their primitives, <code>Boolean</code>,
+<code>Character</code>, <code>java.sql.Date</code>, <code>Timestamp</code>, <code>Time</code>, <code>JsonObject</code>,
+<code>JsonArray</code>, enums, arrays and <code>List</code> (stored as JSON text).</p>
+</li>
+<li class="step" id="step-schema">
+<h3>Create the schema</h3>
+<p>Migrations read the annotations: they create missing tables, add new columns, rename columns declared with
+<code>oldValue</code>, change column types and <code>NOT NULL</code>, <code>UNIQUE</code> and <code>DEFAULT</code>
+while keeping the data, create indexes, drop the indexes a field no longer asks for and (optionally) drop removed
+fields. Models can be listed in any order: referenced tables are created first and dropped last.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">Migration.migrate(db, User.class, Team.class);   // create, rename, change type, add, drop, index
+Migration.migrate(db, true, false, User.class);  // everything except dropping columns
+Migration.recreate(db, User.class);              // DROP + CREATE: data is lost
+
+// inspect before applying
+github.alexozk.database.migration.Table pending = db.migrate(User.class);
+System.out.println(pending.getAlterColumnsQuery());
+System.out.println(pending.getChangeTypeQuery());   // ALTER COLUMN ... TYPE, or a table rebuild on SQLite
+System.out.println(pending.getChangeFlagsQueries()); // NOT NULL, UNIQUE and DEFAULT of existing columns
+char result = pending.update(true, true, true);  // &#x27;C&#x27; created, &#x27;A&#x27; existed</code></pre></div>
+<p>Implement <code>Seeder</code> to insert initial rows right after a table is created, or load JSON with
+<code>SeederUtil.json(db, models, file)</code> where the file looks like
+<code>{"users": [{"name": "Ana"}]}</code>. Parents are seeded before children and everything goes in one
+transaction: if a row fails, nothing is kept. An <code>id</code> given in a row is kept, so other rows can point at it;
+a value of the wrong type is stored as <code>NULL</code> with a warning on the terminal.</p>
+</li>
+<li class="step" id="step-validate">
+<h3>Validate and react to changes</h3>
+<p><code>validate()</code> returns <code>null</code> when everything passes, or the errors of each column.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">@Column(value = &quot;email&quot;, notnull = true, unique = true)
+@ValidationString(regexp = &quot;^[^@\\s]+@[^@\\s]+$&quot;)
+public String email;
+
+@Column(&quot;age&quot;)
+@ValidationInteger(min = 18, max = 120)
+public Integer age;
+
+JsonObject errors = account.validate();
+// {&quot;age&quot;:[{&quot;message&quot;:&quot;Min value 18&quot;,&quot;meta&quot;:18,&quot;code&quot;:10}]}</code></pre></div>
+<p>Global listeners see the lifecycle of every instance of a class. Changes made in <code>onInsert</code> are
+saved; an exception there cancels the insert.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">ModelListenerAdapter&lt;User&gt; trim = new ModelListenerAdapter&lt;User&gt;() {
+    @Override
+    public void onInsert(User user) {
+        user.name = user.name.trim();
+    }
+};
+Model.addListener(User.class, trim);</code></pre></div>
+</li>
+<li class="step" id="step-transactions">
+<h3>Group work in transactions</h3>
+<p>Outside a transaction each statement commits on its own. Inside <code>executeTransaction</code> everything commits
+when the block returns and rolls back when it throws.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">db.executeTransaction(tx -&gt; {
+    tx.tryExecuteUpdate(&quot;UPDATE accounts SET balance = balance - ? WHERE id = ?&quot;, 30, 1);
+    tx.tryExecuteUpdate(&quot;UPDATE accounts SET balance = balance + ? WHERE id = ?&quot;, 30, 2);
+});   // commits here, or rolls back and rethrows
+
+db.executeTransaction(tx -&gt; { /* ... */ },
+        error -&gt; log.warn(&quot;Rolled back: &quot; + error.getMessage()));  // never throws</code></pre></div>
+<p>Model operations (<code>insert</code>, <code>update</code>, <code>delete</code>, <code>save</code>) and nested
+<code>executeTransaction</code> calls inside the block join the outer transaction, so they commit or roll back with
+it.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">db.executeTransaction(tx -&gt; {
+    User user = new User(tx);
+    user.name = &quot;Ana&quot;;
+    user.tryInsert();                               // joins the transaction
+    tx.tryExecuteUpdate(&quot;INSERT INTO audit_log (message) VALUES (?)&quot;, &quot;user created&quot;);
+});</code></pre></div>
+</li>
+<li class="step" id="step-threads">
+<h3>Share connections between threads</h3>
+<p>A <code>Database</code> owns one JDBC connection. Wrap it in <code>SynchronizedDatabase</code> to share it, or use a
+pool.</p>
+<div class="code"><span class="file">Java</span><pre><code class="lang-java">SynchronizedDatabase shared = new SynchronizedDatabase(
+        new PostgreSQL(&quot;localhost&quot;, 5432, &quot;user&quot;, &quot;password&quot;, &quot;app&quot;));
+shared.tryConnect();
+
+// 5 connections opened up front, handed out round-robin
+PoolDatabase fixed = new PoolDatabase(&quot;api&quot;, 5, config);
+SynchronizedDatabase next = fixed.getNextDatabase();
+
+// between 2 and 10 connections, created on demand
+PoolDynamicDatabase dynamic = new PoolDynamicDatabase(&quot;jobs&quot;, 2, 10, config);
+SynchronizedDatabase borrowed = dynamic.allocateNextDatabase();
+try {
+    borrowed.executeAsJson(&quot;SELECT 1&quot;);
+} finally {
+    dynamic.releaseDatabase(borrowed);   // idle connections above 2 are closed
+}</code></pre></div>
+</li>
+<li class="step" id="step-verify">
+<h3>Check everything with RunAllTest</h3>
+<p>The tests are plain classes with a <code>main</code> method. <code>RunAllTest</code> runs every suite and prints one
+line per suite; PostgreSQL suites are skipped when no server answers on <code>localhost:5432</code>. In NetBeans, open
+<code>RunAllTest.java</code> and choose <em>Run File</em>.</p>
+<div class="code"><span class="file">Terminal</span><pre><code class="lang-shell">javac -encoding UTF-8 --release 17 -cp &quot;lib/*&quot; \
+      -d build/classes $(find src -name &quot;*.java&quot;)
+javac -encoding UTF-8 --release 17 -cp &quot;build/classes:lib/*&quot; \
+      -d build/test/classes $(find test -name &quot;*.java&quot;)
+java -cp &quot;build/classes:build/test/classes:lib/*&quot; \
+      github.alexozk.database.RunAllTest</code></pre></div>
+<p class="muted">Add <code>-v</code> to see every check, or pass part of a class name to run a subset
+(<code>RunAllTest model sqlite</code>). The <a href="#tests">test section</a> shows a full run.</p>
+</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="reference" aria-labelledby="reference-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="reference-title">Reference</h2>
+          <p>The tables below are generated from the dialect classes and checked by <code>DialectTest</code>.</p>
+        </div>
+        <div class="ref-grid">
+          <div class="ref-block">
+            <h3>Operators per database</h3>
+            <p>Anything else throws <code>IllegalArgumentException</code>.</p>
+            <div class="table-scroll">
+              <table class="matrix">
+                <thead><tr><th scope="col">Operator</th><th scope="col" class="pg">PostgreSQL</th><th scope="col" class="my">MySQL</th><th scope="col" class="lite">SQLite</th></tr></thead>
+                <tbody>
+<tr><th scope="row">= &lt;&gt; &gt; &lt; &gt;= &lt;=</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">LIKE, NOT LIKE</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">BETWEEN</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">IN, NOT IN</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">IS, IS NULL, IS NOT NULL</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">ILIKE, NOT ILIKE</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="lite"><span class="dot off" role="img" aria-label="not supported"></span></td></tr>
+<tr><th scope="row">SIMILAR TO</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="lite"><span class="dot off" role="img" aria-label="not supported"></span></td></tr>
+<tr><th scope="row">~ ~* !~ !~*</th><td class="pg"><span class="dot" role="img" aria-label="supported"></span></td><td class="my"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="lite"><span class="dot off" role="img" aria-label="not supported"></span></td></tr>
+<tr><th scope="row">REGEXP</th><td class="pg"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">RLIKE</th><td class="pg"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="my"><span class="dot" role="img" aria-label="supported"></span></td><td class="lite"><span class="dot off" role="img" aria-label="not supported"></span></td></tr>
+<tr><th scope="row">GLOB</th><td class="pg"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="my"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+<tr><th scope="row">MATCH</th><td class="pg"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="my"><span class="dot off" role="img" aria-label="not supported"></span></td><td class="lite"><span class="dot" role="img" aria-label="supported"></span></td></tr>
+                </tbody>
+              </table>
             </div>
-            <div class="stat-card">
-              <span>Output</span>
-              <strong>Json / Model</strong>
+          </div>
+          <div class="ref-block">
+            <h3>Column types used by migrations</h3>
+            <p>What each dialect writes for the same Java declaration.</p>
+            <div class="table-scroll">
+              <table class="types">
+                <thead><tr><th scope="col">Java side</th><th scope="col" class="pg">PostgreSQL</th><th scope="col" class="my">MySQL</th><th scope="col" class="lite">SQLite</th></tr></thead>
+                <tbody>
+<tr><th scope="row">varchar(n)</th><td><code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code></td></tr>
+<tr><th scope="row">text</th><td><code>TEXT</code></td><td><code>TEXT</code></td><td><code>TEXT</code></td></tr>
+<tr><th scope="row">boolean</th><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code></td></tr>
+<tr><th scope="row">integer</th><td><code>INTEGER</code></td><td><code>INT</code></td><td><code>INTEGER</code></td></tr>
+<tr><th scope="row">bigint</th><td><code>BIGINT</code></td><td><code>BIGINT</code></td><td><code>BIGINT</code></td></tr>
+<tr><th scope="row">serial id</th><td><code>BIGSERIAL</code></td><td><code>BIGINT AUTO_INCREMENT</code></td><td><code>INTEGER AUTOINCREMENT</code></td></tr>
+<tr><th scope="row">datetime</th><td><code>TIMESTAMP</code></td><td><code>DATETIME</code></td><td><code>DATETIME</code></td></tr>
+<tr><th scope="row">byte[]</th><td><code>BYTEA</code></td><td><code>BLOB</code></td><td><code>BLOB</code></td></tr>
+<tr><th scope="row">Double / Float</th><td><code>DOUBLE PRECISION</code></td><td><code>DOUBLE PRECISION</code></td><td><code>DOUBLE PRECISION</code></td></tr>
+<tr><th scope="row">numeric = p, decimal = s</th><td><code>DECIMAL(p,s)</code></td><td><code>DECIMAL(p,s)</code></td><td><code>DECIMAL(p,s)</code></td></tr>
+<tr><th scope="row">type change</th><td><code>ALTER COLUMN … TYPE</code></td><td><code>MODIFY COLUMN</code></td><td><code>table rebuild</code></td></tr>
+<tr><th scope="row">identifier quote</th><td><code>&quot;name&quot;</code></td><td><code>`name`</code></td><td><code>&quot;name&quot;</code></td></tr>
+                </tbody>
+              </table>
             </div>
-            <div class="stat-card">
-              <span>API</span>
-              <strong>Fluent</strong>
+          </div>
+          <div class="ref-block wide">
+            <h3><code>@Column</code> attributes</h3>
+            <div class="table-scroll">
+              <table>
+                <tbody>
+<tr><th scope="row"><code>value</code></th><td>Column name in the database.</td></tr>
+<tr><th scope="row"><code>name</code></th><td>Property name used in JSON (defaults to <code>value</code>).</td></tr>
+<tr><th scope="row"><code>primary, serial</code></th><td>Primary key / generated key.</td></tr>
+<tr><th scope="row"><code>notnull, unique, varchar, text, defaultValue</code></th><td>Schema constraints, also checked by <code>validate()</code>.</td></tr>
+<tr><th scope="row"><code>index, indexName</code></th><td>Create an index during migration.</td></tr>
+<tr><th scope="row"><code>oldValue</code></th><td>Previous name: the migration renames the column and keeps its data.</td></tr>
+<tr><th scope="row"><code>insert, update, select, fill, json, migration, validate</code></th><td>Set to <code>false</code> to leave the column out of that operation.</td></tr>
+<tr><th scope="row"><code>listType</code></th><td>Element type of a <code>List</code> field.</td></tr>
+<tr><th scope="row"><code>foreign, key, join, onDelete</code></th><td>Foreign key (stored as the id; arrays and lists of references as arrays of ids) and automatic <code>INNER JOIN</code> in SELECT statements.</td></tr>
+                </tbody>
+              </table>
             </div>
-            <div class="stat-card">
-              <span>Style</span>
-              <strong>Java 8</strong>
+          </div>
+          <div class="ref-block wide">
+            <h3>Queries from JSON</h3>
+            <p><code>db.query(User.class).query(json)</code> accepts these keys. The JSON is treated as client input:
+            only selectable model columns and allowed tables, never SQL expressions, values always bound. Anything that
+            cannot be applied (unknown key or column, operator, value of the wrong type, join not allowed) is left out
+            with a warning on the standard error stream, and the rest of the query runs.</p>
+            <div class="table-scroll">
+              <table>
+                <tbody>
+<tr><th scope="row"><code>select</code></th><td>A column or an array of columns; without it every selectable column is returned.</td></tr>
+<tr><th scope="row"><code>where</code></th><td>A condition object (every entry must match) or an array of them. <code>{"name": "Ana"}</code> is <code>=</code>, <code>{"email": null}</code> is <code>IS NULL</code>, <code>{"city": ["Recife", "Natal"]}</code> is <code>IN</code>.</td></tr>
+<tr><th scope="row"><code>column: {operator: value}</code></th><td><code>{"age": {"&gt;=": 18, "&lt;": 65}}</code>; operators <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>like</code>, <code>not like</code>, <code>in</code>, <code>not in</code>, <code>between</code> (<code>[a, b]</code>), <code>ilike</code> on PostgreSQL and <code>glob</code> on SQLite (pattern operators only on text columns; regular expressions and <code>match</code> are not available in JSON); <code>{"null": true|false}</code> tests for <code>NULL</code>. Limits: 32 levels of groups, 500 conditions, 1000 values per list, patterns up to 10 000 characters, dates in the years 1 to 9999.</td></tr>
+<tr><th scope="row"><code>&quot;or&quot; / &quot;and&quot;</code></th><td><code>{"or": [{"city": "Natal"}, {"age": {"&lt;": 18}}]}</code>, or an object whose entries are the alternatives; groups nest freely.</td></tr>
+<tr><th scope="row"><code>orderBy</code></th><td><code>"name"</code>, <code>"-age"</code> (descending), <code>{"age": "desc"}</code> or an array of them.</td></tr>
+<tr><th scope="row"><code>groupBy</code></th><td>A column or an array of columns; only grouped columns are then selected and ordered.</td></tr>
+<tr><th scope="row"><code>limit, offset</code></th><td>Whole numbers, 0 or more.</td></tr>
+<tr><th scope="row"><code>page, pageSize</code></th><td>Pages start at 1; they replace <code>limit</code> and <code>offset</code>.</td></tr>
+<tr><th scope="row"><code>join</code></th><td><code>{"table": "teams", "type": "left", "on": {"team_id": "id"}}</code> or an array; keys of <code>on</code> are model columns (or <code>table.column</code> of a table joined before), values are columns of the joined table. Only foreign-key tables of the model or tables allowed with <code>allowJsonJoins</code>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="ref-block wide">
+            <h3>Validation error codes</h3>
+            <p>Constants of <code>github.alexozk.database.validation.Invalid</code>, returned in the <code>code</code> field.</p>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th scope="col">Code</th><th scope="col">Constant</th><th scope="col">When</th></tr></thead>
+                <tbody>
+<tr><td>1</td><td><code>CODE_REQUIRED</code></td><td>notnull value is missing</td></tr>
+<tr><td>2</td><td><code>CODE_MAX_STRING</code></td><td>longer than varchar(n)</td></tr>
+<tr><td>3</td><td><code>CODE_UNIQUE</code></td><td>value already exists (queries the database)</td></tr>
+<tr><td>4</td><td><code>CODE_FOREIGN_KEY</code></td><td>referenced row does not exist</td></tr>
+<tr><td>10</td><td><code>CODE_MIN_VALUE</code></td><td>below min</td></tr>
+<tr><td>11</td><td><code>CODE_MAX_VALUE</code></td><td>above max / maxVolume</td></tr>
+<tr><td>12</td><td><code>CODE_INVALID_VALUE</code></td><td>regexp, boolean or custom rule failed</td></tr>
+<tr><td>14</td><td><code>CODE_MIN_LENGTH</code></td><td>shorter than min</td></tr>
+<tr><td>15</td><td><code>CODE_MAX_LENGTH</code></td><td>longer than max</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="introduction" class="section">
-        <div class="section-head">
-          <span>01</span>
-          <h3>Introduction</h3>
+    <section class="section" id="tests" aria-labelledby="tests-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="tests-title">Tests</h2>
+          <p>A full <code>RunAllTest</code> run with PostgreSQL on <code>localhost:5432</code>: every cross-database suite runs
+            twice, on SQLite and on PostgreSQL. Without a server the PostgreSQL suites are reported as SKIP, and the MySQL
+            suites run only on request.</p>
         </div>
-        <p>
-          The project was designed to work across different database engines using the same API shape.
-          The library works with <strong>raw SQL</strong>, <strong>JSON</strong>, and annotated <strong>Model</strong> classes.
-        </p>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <h4>Query Builder</h4>
-            <p>Build queries with <code>where</code>, <code>join</code>, <code>limit</code>, and <code>orderBy</code>.</p>
-          </article>
-          <article class="feature-card">
-            <h4>Model</h4>
-            <p>Map tables to Java classes with <code>@Table</code> and <code>@Column</code>.</p>
-          </article>
-          <article class="feature-card">
-            <h4>JSON</h4>
-            <p>Receive results as <code>JsonArray</code> or <code>JsonObject</code>.</p>
-          </article>
+        <div class="terminal"><pre><code>UniversalJDBC test suite - Java 21.0.12.1 - 76 suites
+----------------------------------------------------------------------------------------
+[ 1/76] github.alexozk.database.DialectTest ............................ <span class="pass">PASS</span>    0.3 s
+[ 2/76] github.alexozk.database.ClauseRenderingTest .................... <span class="pass">PASS</span>    0.0 s
+[ 3/76] github.alexozk.database.DatabaseApiTest ........................ <span class="pass">PASS</span>    0.1 s
+[ 4/76] github.alexozk.database.SQLiteIntegrationTest .................. <span class="pass">PASS</span>    0.1 s
+[ 5/76] github.alexozk.database.SQLiteMigrationTest .................... <span class="pass">PASS</span>    0.0 s
+[ 6/76] github.alexozk.database.MigrationSchemaTest .................... <span class="pass">PASS</span>    0.1 s
+[ 7/76] github.alexozk.database.SqlInjectionTest ....................... <span class="pass">PASS</span>    0.0 s
+[ 8/76] github.alexozk.database.ModelCrudTest .......................... <span class="pass">PASS</span>    0.0 s
+[ 9/76] github.alexozk.database.ModelJsonCastTest ...................... <span class="pass">PASS</span>    0.0 s
+[10/76] github.alexozk.database.ModelListenerTest ...................... <span class="pass">PASS</span>    0.0 s
+[11/76] github.alexozk.database.QueryModelJsonTest ..................... <span class="pass">PASS</span>    0.1 s
+[12/76] github.alexozk.database.ValidationTest ......................... <span class="pass">PASS</span>    0.0 s
+[13/76] github.alexozk.database.TransactionTest ........................ <span class="pass">PASS</span>    0.0 s
+[14/76] github.alexozk.database.PoolDatabaseTest ....................... <span class="pass">PASS</span>    0.0 s
+[15/76] github.alexozk.database.ConcurrencyStressTest .................. <span class="pass">PASS</span>    1.2 s
+[16/76] github.alexozk.database.QueryDifferentialTest .................. <span class="pass">PASS</span>    0.4 s
+[17/76] github.alexozk.database.TypeRoundTripTest ...................... <span class="pass">PASS</span>    0.1 s
+[18/76] github.alexozk.database.ModelBehaviourTest ..................... <span class="pass">PASS</span>    0.0 s
+[19/76] github.alexozk.database.SchemaAndExportTest .................... <span class="pass">PASS</span>    0.0 s
+[20/76] github.alexozk.database.ConnectionRobustnessTest ............... <span class="pass">PASS</span>    0.6 s
+[21/76] github.alexozk.database.MigrationTypeChangeTest ................ <span class="pass">PASS</span>    0.1 s
+[22/76] github.alexozk.database.SqlInjectionFuzzTest ................... <span class="pass">PASS</span>    0.6 s
+[23/76] github.alexozk.database.ModelEdgeTest .......................... <span class="pass">PASS</span>    0.0 s
+[24/76] github.alexozk.database.ValidationEdgeTest ..................... <span class="pass">PASS</span>    0.0 s
+[25/76] github.alexozk.database.QueryExtrasTest ........................ <span class="pass">PASS</span>    0.0 s
+[26/76] github.alexozk.database.MigrationApiTest ....................... <span class="pass">PASS</span>    0.0 s
+[27/76] github.alexozk.database.DatabaseWrapperTest .................... <span class="pass">PASS</span>    0.1 s
+[28/76] github.alexozk.database.MigrationScenarioTest .................. <span class="pass">PASS</span>    0.1 s
+[29/76] github.alexozk.database.MigrationFlagsTest ..................... <span class="pass">PASS</span>    0.1 s
+[30/76] github.alexozk.database.GeneralAreasTest ....................... <span class="pass">PASS</span>    0.0 s
+[31/76] github.alexozk.database.HelpersAndConversionsTest .............. <span class="pass">PASS</span>    0.2 s
+[32/76] github.alexozk.database.SynchronizedMigrationTest .............. <span class="pass">PASS</span>    0.2 s
+[33/76] github.alexozk.database.MaliciousInputTest ..................... <span class="pass">PASS</span>    0.3 s
+[34/76] github.alexozk.database.BruteForceTest ......................... <span class="pass">PASS</span>   13.2 s
+[35/76] github.alexozk.database.NestedModelTest ........................ <span class="pass">PASS</span>    0.6 s
+[36/76] github.alexozk.database.PostgreSQLIntegrationTest .............. <span class="pass">PASS</span>    0.4 s
+[37/76] github.alexozk.database.PostgreSQLMigrationTest ................ <span class="pass">PASS</span>    0.6 s
+[38/76] github.alexozk.database.SqlInjectionTest postgres .............. <span class="pass">PASS</span>    0.1 s
+[39/76] github.alexozk.database.QueryDifferentialTest postgres ......... <span class="pass">PASS</span>    0.9 s
+[40/76] github.alexozk.database.TypeRoundTripTest postgres ............. <span class="pass">PASS</span>    0.1 s
+[41/76] github.alexozk.database.ModelBehaviourTest postgres ............ <span class="pass">PASS</span>    0.1 s
+[42/76] github.alexozk.database.SchemaAndExportTest postgres ........... <span class="pass">PASS</span>    0.2 s
+[43/76] github.alexozk.database.ConnectionRobustnessTest postgres ...... <span class="pass">PASS</span>   17.4 s
+[44/76] github.alexozk.database.MigrationTypeChangeTest postgres ....... <span class="pass">PASS</span>    0.8 s
+[45/76] github.alexozk.database.SqlInjectionFuzzTest postgres .......... <span class="pass">PASS</span>    2.7 s
+[46/76] github.alexozk.database.ModelEdgeTest postgres ................. <span class="pass">PASS</span>    0.1 s
+[47/76] github.alexozk.database.QueryExtrasTest postgres ............... <span class="pass">PASS</span>    0.1 s
+[48/76] github.alexozk.database.MigrationApiTest postgres .............. <span class="pass">PASS</span>    0.2 s
+[49/76] github.alexozk.database.DatabaseWrapperTest postgres ........... <span class="pass">PASS</span>    0.4 s
+[50/76] github.alexozk.database.MigrationScenarioTest postgres ......... <span class="pass">PASS</span>    0.6 s
+[51/76] github.alexozk.database.MigrationFlagsTest postgres ............ <span class="pass">PASS</span>    0.6 s
+[52/76] github.alexozk.database.GeneralAreasTest postgres .............. <span class="pass">PASS</span>    0.1 s
+[53/76] github.alexozk.database.SynchronizedMigrationTest postgres ..... <span class="pass">PASS</span>    0.7 s
+[54/76] github.alexozk.database.MaliciousInputTest postgres ............ <span class="pass">PASS</span>    1.1 s
+[55/76] github.alexozk.database.BruteForceTest postgres ................ <span class="pass">PASS</span>   11.2 s
+[56/76] github.alexozk.database.NestedModelTest postgres ............... <span class="pass">PASS</span>    0.8 s
+[57/76] github.alexozk.database.MySQLMigrationTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[58/76] github.alexozk.database.QueryDifferentialTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[59/76] github.alexozk.database.TypeRoundTripTest mysql ................ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[60/76] github.alexozk.database.ModelBehaviourTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[61/76] github.alexozk.database.SchemaAndExportTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[62/76] github.alexozk.database.ConnectionRobustnessTest mysql ......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[63/76] github.alexozk.database.MigrationTypeChangeTest mysql .......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[64/76] github.alexozk.database.SqlInjectionFuzzTest mysql ............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[65/76] github.alexozk.database.ModelEdgeTest mysql .................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[66/76] github.alexozk.database.QueryExtrasTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[67/76] github.alexozk.database.MigrationApiTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[68/76] github.alexozk.database.DatabaseWrapperTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[69/76] github.alexozk.database.MigrationScenarioTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[70/76] github.alexozk.database.MigrationFlagsTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[71/76] github.alexozk.database.GeneralAreasTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[72/76] github.alexozk.database.SynchronizedMigrationTest mysql ........ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[73/76] github.alexozk.database.MaliciousInputTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[74/76] github.alexozk.database.BruteForceTest mysql ................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[75/76] github.alexozk.database.NestedModelTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[76/76] github.alexozk.database.KnownBugsTest .......................... <span class="pass">PASS</span>    0.0 s
+----------------------------------------------------------------------------------------
+Suites: 76 | PASS: 57 | FAIL: 0 | SKIP: 19 | Checks: 4208 | Time: 58.2 s
+RESULT: SUCCESS</code></pre></div>
+        <div class="table-scroll suites">
+          <table>
+            <thead><tr><th scope="col">Suite</th><th scope="col">Covers</th></tr></thead>
+            <tbody>
+<tr><th scope="row"><code>DialectTest</code></th><td>Types, quoting and operator whitelists of the three dialects</td></tr>
+<tr><th scope="row"><code>ClauseRenderingTest</code></th><td>SQL rendering of every clause + SQLite execution</td></tr>
+<tr><th scope="row"><code>DatabaseApiTest</code></th><td>Factories, JSON results, metadata, SQL files, auto-reconnect</td></tr>
+<tr><th scope="row"><code>SQLiteIntegrationTest / SQLiteMigrationTest</code></th><td>Query builder and migration lifecycle</td></tr>
+<tr><th scope="row"><code>MigrationSchemaTest</code></th><td>Table builder, update() codes, column evolution, seeders</td></tr>
+<tr><th scope="row"><code>SqlInjectionTest</code></th><td>Payloads in values, identifiers, operators, joins and DDL</td></tr>
+<tr><th scope="row"><code>ModelCrudTest</code></th><td>Insert, update, refresh, delete, save and ModelList</td></tr>
+<tr><th scope="row"><code>ModelJsonCastTest</code></th><td>JSON, model and SQL conversion for every field type</td></tr>
+<tr><th scope="row"><code>ModelListenerTest</code></th><td>Hook order, scope and removal</td></tr>
+<tr><th scope="row"><code>QueryModelJsonTest</code></th><td>Queries built from JSON: values, IN, NULL, operators, and/or groups, order, paging, joins, warnings for what is left out</td></tr>
+<tr><th scope="row"><code>ValidationTest</code></th><td>Annotations, custom rules, unique, error JSON</td></tr>
+<tr><th scope="row"><code>TransactionTest</code></th><td>Commit and rollback seen from a second connection</td></tr>
+<tr><th scope="row"><code>PoolDatabaseTest</code></th><td>Round-robin and dynamic pools</td></tr>
+<tr><th scope="row"><code>ConcurrencyStressTest</code></th><td>Concurrent writers and readers, pooled readers</td></tr>
+<tr><th scope="row"><code>QueryDifferentialTest</code></th><td>Hundreds of random queries checked against an in-memory SQL oracle</td></tr>
+<tr><th scope="row"><code>TypeRoundTripTest</code></th><td>Every field type with edge values through insert, select, update, where and JSON</td></tr>
+<tr><th scope="row"><code>ModelBehaviourTest</code></th><td>Save, refresh, partial updates, foreign models, defaults, lists, transactions</td></tr>
+<tr><th scope="row"><code>SchemaAndExportTest</code></th><td>Keyword identifiers, idempotent migrations, backup and restore with getAsInsertSql</td></tr>
+<tr><th scope="row"><code>ConnectionRobustnessTest</code></th><td>Recovery after failures, locks, scripts, read-only, reconnect, concurrent transfers</td></tr>
+<tr><th scope="row"><code>MigrationTypeChangeTest</code></th><td>Type changes and column drops with data, atomic failure, SQLite rebuild keeping keys and indexes</td></tr>
+<tr><th scope="row"><code>SqlInjectionFuzzTest</code></th><td>Hostile values, identifiers and expressions through every entry point, with secret and canary oracles</td></tr>
+<tr><th scope="row"><code>ModelEdgeTest</code></th><td>Byte and binary fields, refused Blob fields, booleans from text, exact numbers and strict dates from JSON, foreign and nested models, hash sets, seeders</td></tr>
+<tr><th scope="row"><code>ValidationEdgeTest</code></th><td>Nested models, array and list elements, foreign keys, value lists, sizes with units, custom rules</td></tr>
+<tr><th scope="row"><code>QueryExtrasTest</code></th><td>Every join overload, DISTINCT, IN placeholders, column helpers, GROUP BY position, generated keys</td></tr>
+<tr><th scope="row"><code>MigrationApiTest</code></th><td>Hand-written Table and Column builders, cascading foreign keys read back and compared, MySQL DDL checked as text</td></tr>
+<tr><th scope="row"><code>DatabaseWrapperTest</code></th><td>SynchronizedDatabase delegation and concurrency, connection settings, unreachable servers</td></tr>
+<tr><th scope="row"><code>MigrationScenarioTest</code></th><td>Model versions with data, idempotency, column flags, foreign keys through rebuilds, table order, seeders</td></tr>
+<tr><th scope="row"><code>MigrationFlagsTest</code></th><td>NOT NULL, UNIQUE and DEFAULT changed on columns with rows, rollback when rows break them, stable defaults, removed indexes, table order, atomic seeds with explicit ids</td></tr>
+<tr><th scope="row"><code>SynchronizedMigrationTest</code></th><td>Migrations, seeds, sequences and databases through SynchronizedDatabase, and a migration while other threads write</td></tr>
+<tr><th scope="row"><code>GeneralAreasTest</code></th><td>Model transactions, parameterized statements, string sizes, selectAs, parentheses, databases, sequences</td></tr>
+<tr><th scope="row"><code>HelpersAndConversionsTest</code></th><td>Dates in every format and SQLite text dates, Long and custom validation, byte arrays from Blob/text/numbers, ModelList, rarely used helpers</td></tr>
+<tr><th scope="row"><code>MaliciousInputTest</code></th><td>What a hostile client or situation can do: JSON limits, operators, NUL, dates out of range, groupBy, cycles, listeners, a connection dropped inside a transaction</td></tr>
+<tr><th scope="row"><code>BruteForceTest</code></th><td>Thousands of random JSON queries and model bodies, a random walk through six schema versions, threads on SynchronizedDatabase and PoolDatabase, large values</td></tr>
+<tr><th scope="row"><code>NestedModelTest</code></th><td>Models inside models: references as ids, JSON models at every level, cycles and long chains without stack overflow, one query per level, every cast in arrays and lists</td></tr>
+<tr><th scope="row"><code>PostgreSQL*Test / ... postgres</code></th><td>The same scenarios on a real PostgreSQL server</td></tr>
+<tr><th scope="row"><code>MySQLMigrationTest / ... mysql</code></th><td>The same scenarios on MySQL (opt-in: -Dtests.mysql=true, MySQLRunAllTest or scripts/run-mysql-tests.ps1)</td></tr>
+<tr><th scope="row"><code>KnownBugsTest</code></th><td>Regression checks for the defects fixed in this version</td></tr>
+            </tbody>
+          </table>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="connection" class="section">
-        <div class="section-head">
-          <span>02</span>
-          <h3>Connecting to the database</h3>
+    <section class="section" id="issues" aria-labelledby="issues-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2 id="issues-title">Fixed defects</h2>
+          <p>Found while writing the tests and fixed in <code>src/</code>. Each one keeps a regression check:
+            BUG-01 to BUG-23 in <code>KnownBugsTest</code> (BUG-21 in <code>MigrationSchemaTest</code>), BUG-24 and later
+            in the cross-database suites, on SQLite and PostgreSQL.</p>
         </div>
-        <p>
-          The library includes specific classes for each database. The common flow is: create the connection,
-          call <code>connect()</code>, run operations, and finish with <code>disconnect()</code>.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="comment">// PostgreSQL or MySQL</span>
-<span class="keyword">public class</span> <span class="type">App</span> {
-    <span class="keyword">public static void</span> <span class="function">main</span>(<span class="type">String</span>[] args) {
-        <span class="type">PostgreSQL</span> database = <span class="keyword">new</span> <span class="type">PostgreSQL</span>(
-            <span class="string">"localhost"</span>, <span class="string">"5432"</span>, <span class="string">"user"</span>, <span class="string">"password"</span>, <span class="string">"mydatabase"</span>
-        );
-
-        <span class="keyword">if</span> (database.<span class="function">connect</span>()) {
-            <span class="type">JsonArray</span> tables = database.<span class="function">tables</span>();
-            <span class="type">JsonArray</span> columns = database.<span class="function">columns</span>(<span class="string">"users"</span>);
-
-            System.out.<span class="function">println</span>(tables);
-            System.out.<span class="function">println</span>(columns);
-
-            database.<span class="function">disconnect</span>();
-        }
-    }
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="comment">// SQLite and Firebird use a file path</span>
-<span class="type">SQLite</span> sqlite = <span class="keyword">new</span> <span class="type">SQLite</span>(<span class="string">"folder/mydbfile.db"</span>);
-
-<span class="keyword">if</span> (sqlite.<span class="function">connect</span>()) {
-    <span class="type">JsonObject</span> result = sqlite.<span class="function">executeAsJsonObject</span>(<span class="string">"SELECT * FROM users"</span>);
-    System.out.<span class="function">println</span>(result);
-    sqlite.<span class="function">disconnect</span>();
-}</code></pre>
-        </div>
-      </section>
-
-      <section id="query" class="section">
-        <div class="section-head">
-          <span>03</span>
-          <h3>Query Builder</h3>
-        </div>
-        <p>
-          For more complex queries, use <code>database.query()</code> or <code>database.query(Model.class)</code>.
-          The builder supports filters, joins, grouping, sorting, and pagination.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">Query</span> query = database.<span class="function">query</span>()
-    .<span class="function">table</span>(<span class="string">"users"</span>)
-    .<span class="function">select</span>(<span class="string">"id"</span>, <span class="string">"name"</span>, <span class="string">"email"</span>)
-    .<span class="function">where</span>(<span class="string">"active"</span>, <span class="keyword">true</span>)
-    .<span class="function">orWhere</span>(<span class="string">"email"</span>, <span class="string">"like"</span>, <span class="string">"%@example.com"</span>)
-    .<span class="function">orderByDesc</span>(<span class="string">"id"</span>)
-    .<span class="function">limit</span>(<span class="number">10</span>);
-
-<span class="type">JsonArray</span> rows = query.<span class="function">getAsJsonArray</span>();</code></pre>
-        </div>
-
-        <div class="columns">
-          <article class="info-card">
-            <h4>Useful methods</h4>
-            <ul>
-              <li><code>where</code> and <code>orWhere</code></li>
-              <li><code>whereIn</code>, <code>whereNotIn</code>, and <code>between</code></li>
-              <li><code>join</code>, <code>leftJoin</code>, and <code>rightJoin</code></li>
-              <li><code>groupBy</code>, <code>orderBy</code>, <code>limit</code>, and <code>offset</code></li>
-            </ul>
-          </article>
-          <article class="info-card">
-            <h4>Output</h4>
-            <ul>
-              <li><code>getAsJsonArray()</code></li>
-              <li><code>getAsJsonObject()</code></li>
-              <li><code>count()</code></li>
-              <li><code>first()</code> via <code>QueryModel</code></li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <section id="model" class="section">
-        <div class="section-head">
-          <span>04</span>
-          <h3>Using Model classes</h3>
-        </div>
-        <p>
-          The most practical way to use the library is through classes that extend <code>Model</code>.
-          Fields must be public and annotated with <code>@Column</code>.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">@Table</span>(<span class="string">"users"</span>)
-<span class="keyword">public class</span> <span class="type">User</span> <span class="keyword">extends</span> <span class="type">Model</span>&lt;<span class="type">User</span>&gt; {
-
-    <span class="keyword">@Column</span>(value = <span class="string">"id"</span>, primary = <span class="keyword">true</span>, serial = <span class="keyword">true</span>, insert = <span class="keyword">false</span>, update = <span class="keyword">false</span>)
-    <span class="keyword">public</span> <span class="type">Long</span> id;
-
-    <span class="keyword">@Column</span>(<span class="string">"name"</span>)
-    <span class="keyword">public</span> <span class="type">String</span> name;
-
-    <span class="keyword">@Column</span>(<span class="string">"email"</span>)
-    <span class="keyword">public</span> <span class="type">String</span> email;
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">QueryModel</span>&lt;<span class="type">User</span>&gt; query = database.<span class="function">query</span>(<span class="type">User</span>.<span class="keyword">class</span>);
-
-<span class="type">ModelList</span>&lt;<span class="type">User</span>&gt; users = query
-    .<span class="function">where</span>(<span class="string">"name"</span>, <span class="string">"John"</span>)
-    .<span class="function">orderByDesc</span>(<span class="string">"id"</span>)
-    .<span class="function">limit</span>(<span class="number">10</span>)
-    .<span class="function">get</span>();
-
-<span class="keyword">for</span> (<span class="type">User</span> item : users) {
-    System.out.<span class="function">println</span>(item.<span class="function">toJsonString</span>(<span class="keyword">true</span>));
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">User</span> first = database.<span class="function">query</span>(<span class="type">User</span>.<span class="keyword">class</span>)
-    .<span class="function">where</span>(<span class="string">"email"</span>, <span class="string">"john@example.com"</span>)
-    .<span class="function">first</span>();
-
-<span class="keyword">if</span> (first != <span class="keyword">null</span>) {
-    System.out.<span class="function">println</span>(first.<span class="function">toJsonString</span>(<span class="keyword">true</span>));
-}</code></pre>
-        </div>
-      </section>
-
-      <section id="crud" class="section">
-        <div class="section-head">
-          <span>05</span>
-          <h3>CRUD with Model</h3>
-        </div>
-        <p>
-          <code>Model</code> already includes persistence helpers. You can insert, update, delete, save, and refresh
-          records without writing SQL manually.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">User</span> user = <span class="keyword">new</span> <span class="type">User</span>();
-user.setDatabase(database);
-user.name = <span class="string">"John"</span>;
-user.email = <span class="string">"john@example.com"</span>;
-
-<span class="comment">// inserts when the record is new</span>
-user.<span class="function">insert</span>();
-
-<span class="comment">// updates the fields enabled for update</span>
-user.name = <span class="string">"John Doe"</span>;
-user.<span class="function">update</span>();
-
-<span class="comment">// saves using update or insert automatically</span>
-user.<span class="function">save</span>();
-
-<span class="comment">// reloads the current data from the database</span>
-user.<span class="function">refresh</span>();
-
-<span class="comment">// deletes by primary key</span>
-user.<span class="function">delete</span>();</code></pre>
-        </div>
-      </section>
-
-      <section id="listeners" class="section">
-        <div class="section-head">
-          <span>06</span>
-          <h3>Global listeners</h3>
-        </div>
-        <p>
-          The project lets you register global listeners per model class. Use <code>Model.addListener</code>
-          to receive insert, update, delete, and select events for every instance of that entity.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">import</span> com.google.gson.JsonObject;
-<span class="keyword">import</span> github.alexozk.database.model.Model;
-<span class="keyword">import</span> github.alexozk.database.model.ModelListenerAdapter;
-
-<span class="type">Model</span>.<span class="function">addListener</span>(<span class="type">User</span>.<span class="keyword">class</span>, <span class="keyword">new</span> <span class="type">ModelListenerAdapter</span>&lt;<span class="type">User</span>&gt;() {
-    <span class="annotation">@Override</span>
-    <span class="keyword">public void</span> <span class="function">afterInsert</span>(<span class="type">User</span> model) {
-        System.out.<span class="function">println</span>(<span class="string">"Inserted: "</span> + model.id);
-    }
-
-    <span class="annotation">@Override</span>
-    <span class="keyword">public void</span> <span class="function">afterUpdate</span>(<span class="type">User</span> model) {
-        System.out.<span class="function">println</span>(<span class="string">"Updated: "</span> + model.id);
-    }
-
-    <span class="annotation">@Override</span>
-    <span class="keyword">public void</span> <span class="function">getErrors</span>(<span class="type">User</span> model, <span class="type">JsonObject</span> errors, <span class="type">String</span> type) {
-        System.out.<span class="function">println</span>(errors);
-    }
-});</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>Tip:</strong> use <code>ModelListenerAdapter</code> when you only want to override the callbacks you need.
-        </div>
-      </section>
-
-      <section id="validation" class="section">
-        <div class="section-head">
-          <span>07</span>
-          <h3>Validation</h3>
-        </div>
-        <p>
-          Validation runs from the model annotations and the project's default validation rules.
-          You can also add custom validation with <code>onValidateColumn</code>.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">import</span> github.alexozk.database.model.Column;
-<span class="keyword">import</span> github.alexozk.database.validation.Validator;
-
-<span class="annotation">@Override</span>
-<span class="keyword">public void</span> <span class="function">onValidateColumn</span>(<span class="type">Column</span> column, <span class="type">Object</span> value, <span class="type">Validator</span> validator) {
-    <span class="keyword">if</span> (<span class="string">"email"</span>.<span class="function">equals</span>(column.<span class="function">value</span>()) && value != <span class="keyword">null</span> && !value.<span class="function">toString</span>().<span class="function">contains</span>(<span class="string">"@"</span>)) {
-        validator.<span class="function">addInvalid</span>(<span class="number">1</span>, <span class="string">"email is invalid"</span>);
-    }
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">User</span> user = <span class="keyword">new</span> <span class="type">User</span>();
-user.name = <span class="string">"John"</span>;
-user.email = <span class="string">"john.example.com"</span>;
-
-<span class="type">JsonObject</span> errors = user.<span class="function">validate</span>();
-<span class="keyword">if</span> (errors != <span class="keyword">null</span>) {
-    System.out.<span class="function">println</span>(user.<span class="function">validateToString</span>());
-}</code></pre>
-        </div>
-      </section>
-
-      <section id="transaction" class="section">
-        <div class="section-head">
-          <span>08</span>
-          <h3>Transactions</h3>
-        </div>
-        <p>
-          Use <code>executeTransaction</code> to group multiple operations in a single unit of work.
-          The database creates a savepoint and commits or rolls back depending on whether the block finishes successfully or fails.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">try</span> {
-    database.<span class="function">executeTransaction</span>(db -&gt; {
-        <span class="type">User</span> user = <span class="keyword">new</span> <span class="type">User</span>();
-        user.setDatabase(db);
-        user.name = <span class="string">"John"</span>;
-        user.email = <span class="string">"john@example.com"</span>;
-        user.<span class="function">insert</span>();
-
-        db.<span class="function">query</span>().<span class="function">table</span>(<span class="string">"audit_log"</span>)
-            .<span class="function">set</span>(<span class="string">"message"</span>, <span class="string">"user created"</span>)
-            .<span class="function">update</span>();
-    }, ex -&gt; System.out.<span class="function">println</span>(ex.<span class="function">getMessage</span>()));
-} <span class="keyword">catch</span> (<span class="type">Exception</span> ex) {
-    ex.<span class="function">printStackTrace</span>();
-}</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>Note:</strong> the same method is also available on <code>Model</code> as a shortcut to <code>getDatabase().executeTransaction(...)</code>.
-        </div>
-      </section>
-
-      <section id="thread" class="section">
-        <div class="section-head">
-          <span>09</span>
-          <h3>Safe thread access</h3>
-        </div>
-        <p>
-          For shared access across threads, use <code>SynchronizedDatabase</code>.
-          It wraps a normal database instance and exposes the same API with synchronized methods.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">import</span> github.alexozk.database.SynchronizedDatabase;
-
-<span class="type">Database</span> database = <span class="keyword">new</span> <span class="type">SynchronizedDatabase</span>(
-    <span class="keyword">new</span> <span class="type">PostgreSQL</span>(<span class="string">"localhost"</span>, <span class="string">"5432"</span>, <span class="string">"user"</span>, <span class="string">"password"</span>, <span class="string">"mydatabase"</span>)
-);
-
-database.<span class="function">connect</span>();
-database.<span class="function">query</span>(<span class="type">User</span>.<span class="keyword">class</span>)
-    .<span class="function">where</span>(<span class="string">"active"</span>, <span class="keyword">true</span>)
-    .<span class="function">get</span>();</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>When to use:</strong> when the same database object is shared by multiple routines at the same time.
-        </div>
-      </section>
-
-      <section id="pools" class="section">
-        <div class="section-head">
-          <span>10</span>
-          <h3>Connection pools</h3>
-        </div>
-        <p>
-          The project includes two pool strategies. <code>PoolDatabase</code> keeps a fixed set of pre-created connections,
-          while <code>PoolDynamicDatabase</code> grows and shrinks the pool between a minimum and maximum size based on demand.
-        </p>
-
-        <div class="columns">
-          <article class="info-card">
-            <h4>PoolDatabase</h4>
-            <p>
-              Use this when you want a fixed number of connections. The pool is created up front and
-              <code>getNextDatabase()</code> returns the next synchronized database in round-robin order.
-            </p>
-          </article>
-          <article class="info-card">
-            <h4>PoolDynamicDatabase</h4>
-            <p>
-              Use this when the connection count should vary. The pool creates new connections when demand grows,
-              and releases idle connections when it is above the configured minimum.
-            </p>
-          </article>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="comment">// Fixed-size pool</span>
-<span class="type">JsonObject</span> config = <span class="keyword">new</span> <span class="type">JsonObject</span>();
-config.<span class="function">addProperty</span>(<span class="string">"jdbc"</span>, <span class="type">MySQL</span>.<span class="type">JDBC</span>);
-config.<span class="function">addProperty</span>(<span class="string">"host"</span>, <span class="string">"127.0.0.1"</span>);
-config.<span class="function">addProperty</span>(<span class="string">"port"</span>, <span class="string">"3306"</span>);
-config.<span class="function">addProperty</span>(<span class="string">"user"</span>, <span class="string">"root"</span>);
-config.<span class="function">addProperty</span>(<span class="string">"password"</span>, <span class="string">"password"</span>);
-config.<span class="function">addProperty</span>(<span class="string">"database"</span>, <span class="string">"mydatabase"</span>);
-
-<span class="type">PoolDatabase</span> pool = <span class="keyword">new</span> <span class="type">PoolDatabase</span>(<span class="string">"app-pool"</span>, <span class="number">5</span>, config);
-<span class="type">SynchronizedDatabase</span> db = pool.<span class="function">getNextDatabase</span>();
-
-<span class="comment">// Dynamic pool with minimum and maximum connections</span>
-<span class="type">PoolDynamicDatabase</span> dynamicPool = <span class="keyword">new</span> <span class="type">PoolDynamicDatabase</span>(<span class="string">"app-dynamic"</span>, <span class="number">2</span>, <span class="number">10</span>, config);
-<span class="type">SynchronizedDatabase</span> dynamicDb = dynamicPool.<span class="function">getAndUseNextDatabase</span>();
-dynamicPool.<span class="function">releaseDatabase</span>(dynamicDb);</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>Difference:</strong> <code>PoolDatabase</code> is fixed, while <code>PoolDynamicDatabase</code> expands and contracts based on usage.
-        </div>
-      </section>
-
-      <section id="json" class="section">
-        <div class="section-head">
-          <span>11</span>
-          <h3>Queries with JsonObject</h3>
-        </div>
-        <p>
-          <code>QueryModel</code> can also build filters from a <code>JsonObject</code>,
-          which is useful when the query comes from an API or a dynamic UI.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">JsonObject</span> where = <span class="keyword">new</span> <span class="type">JsonObject</span>();
-where.<span class="function">addProperty</span>(<span class="string">"name"</span>, <span class="string">"John"</span>);
-where.<span class="function">addProperty</span>(<span class="string">"email"</span>, <span class="string">"john@example.com"</span>);
-
-<span class="type">ModelList</span>&lt;<span class="type">User</span>&gt; users = database.<span class="function">query</span>(<span class="type">User</span>.<span class="keyword">class</span>)
-    .<span class="function">where</span>(where)
-    .<span class="function">limit</span>(<span class="number">20</span>)
-    .<span class="function">get</span>();</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>Tip:</strong> JSON keys must match the annotated column names in the model.
-        </div>
-      </section>
-
-      <section id="migration" class="section">
-        <div class="section-head">
-          <span>12</span>
-          <h3>Migration and schema</h3>
-        </div>
-        <p>
-          The library also provides utilities to inspect and create schema. This is useful for
-          discovering tables and columns, checking schema changes, and automating model migrations.
-        </p>
-
-        <div class="code-card">
-<pre class="code"><code><span class="keyword">if</span> (database.<span class="function">connect</span>()) {
-    <span class="type">JsonArray</span> tables = database.<span class="function">tables</span>();
-    <span class="type">JsonArray</span> columns = database.<span class="function">columns</span>(<span class="string">"users"</span>);
-
-    System.out.<span class="function">println</span>(tables);
-    System.out.<span class="function">println</span>(columns);
-
-    <span class="type">Migration</span>.<span class="function">migrate</span>(database, <span class="type">User</span>.<span class="keyword">class</span>);
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">Table</span> table = database.<span class="function">migrate</span>(<span class="type">User</span>.<span class="keyword">class</span>);
-<span class="keyword">char</span> result = table.<span class="function">update</span>(<span class="keyword">true</span>, <span class="keyword">true</span>, <span class="keyword">true</span>);
-
-<span class="keyword">if</span> (result == <span class="string">'A'</span>) {
-    System.out.<span class="function">println</span>(<span class="string">"Schema changed"</span>);
-}</code></pre>
-        </div>
-
-        <div class="code-card">
-<pre class="code"><code><span class="type">User</span> user = <span class="keyword">new</span> <span class="type">User</span>();
-user.setDatabase(database);
-user.<span class="function">refresh</span>();
-user.<span class="function">refresh</span>(<span class="string">"name"</span>, <span class="string">"email"</span>);</code></pre>
-        </div>
-
-        <div class="callout">
-          <strong>Note:</strong> migration uses the model metadata to keep the table definition consistent.
-          If you need a full rebuild, use <code>Migration.recreate(database, ...)</code>. This drops and recreates the models' tables, deleting their existing rows.
-        </div>
-      </section>
-
-      <section id="extra" class="section">
-        <div class="section-head">
-          <span>13</span>
-          <h3>Extra resources</h3>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <h4>Schema listing</h4>
-            <p><code>tables()</code>, <code>columns("table")</code>, and <code>hasTable("table")</code>.</p>
-          </article>
-          <article class="feature-card">
-            <h4>Logs</h4>
-            <p>Enable internal errors with <code>Log.show = true</code>.</p>
-          </article>
-          <article class="feature-card">
-            <h4>Transactions</h4>
-            <p>Use <code>executeTransaction</code> for grouped operations.</p>
-          </article>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script>
-    (() => {
-      const links = Array.from(document.querySelectorAll('.nav a'));
-      const sections = links
-        .map(link => document.querySelector(link.getAttribute('href')))
-        .filter(Boolean);
-
-      const setActive = (id) => {
-        links.forEach(link => {
-          const active = link.getAttribute('href') === `#${id}`;
-          link.classList.toggle('active', active);
-          if (active) {
-            link.setAttribute('aria-current', 'location');
-          } else {
-            link.removeAttribute('aria-current');
-          }
-        });
-      };
-
-      const initial = location.hash ? location.hash.slice(1) : sections[0]?.id;
-      if (initial) {
-        setActive(initial);
-      }
-
-      const observer = new IntersectionObserver((entries) => {
-        const visible = entries
-          .filter(entry => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) {
-          setActive(visible.target.id);
-        }
-      }, {
-        root: null,
-        threshold: [0.18, 0.3, 0.45, 0.6],
-        rootMargin: '-18% 0px -60% 0px'
-      });
-
-      sections.forEach(section => observer.observe(section));
-
-      window.addEventListener('hashchange', () => {
-        const id = location.hash.slice(1);
-        if (id) setActive(id);
-      });
-    })();
-  </script>
+        <ul class="issues">
+<li><strong>BUG-01</strong><span>Model operations or a nested <code>executeTransaction</code> inside a transaction committed it early.</span></li>
+<li><strong>BUG-02</strong><span><code>Model.insert</code> through <code>SynchronizedDatabase</code> or pools failed on SQLite.</span></li>
+<li><strong>BUG-03</strong><span>JSON queries bound an array value as one parameter instead of <code>IN (?, ?)</code>.</span></li>
+<li><strong>BUG-04</strong><span>JSON queries dropped a filter with an invalid operator silently; it never reaches the SQL and is now warned.</span></li>
+<li><strong>BUG-05</strong><span>A partial <code>select</code> could not be mapped into models.</span></li>
+<li><strong>BUG-06</strong><span><code>countDistinct</code> counted non-null rows.</span></li>
+<li><strong>BUG-07</strong><span><code>save()</code> returned <code>false</code> after inserting.</span></li>
+<li><strong>BUG-08</strong><span><code>refresh(columns)</code> reloaded every column.</span></li>
+<li><strong>BUG-09</strong><span><code>QueryModel.get(ModelList)</code> kept stale models.</span></li>
+<li><strong>BUG-10/11</strong><span><code>byte[]</code> fields were not read back from BLOB columns.</span></li>
+<li><strong>BUG-12</strong><span>Enum fields were missing from <code>toJson()</code>.</span></li>
+<li><strong>BUG-13/14</strong><span><code>CastUtil</code> threw <code>ClassCastException</code> for Boolean and Integer values.</span></li>
+<li><strong>BUG-15</strong><span>Global listeners never received <code>onRefresh</code>.</span></li>
+<li><strong>BUG-16</strong><span><code>DEFAULT_LISTENER</code> and <code>setDebugger</code> never saw queries.</span></li>
+<li><strong>BUG-17</strong><span><code>PoolDynamicDatabase</code> broke after a failed connection.</span></li>
+<li><strong>BUG-18</strong><span><code>SeederUtil.json(db, class, InputStream)</code> always failed.</span></li>
+<li><strong>BUG-19</strong><span><code>connect(true)</code> always failed on SQLite.</span></li>
+<li><strong>BUG-20</strong><span>Migration DDL used double quotes on MySQL.</span></li>
+<li><strong>BUG-21</strong><span>Columns removed from a model could not be dropped on SQLite (fixed by sqlite-jdbc 3.54.1.0).</span></li>
+<li><strong>BUG-22</strong><span><code>@ValidationDouble</code> without <code>min</code> rejected zero and negatives.</span></li>
+<li><strong>BUG-23</strong><span>Two validation errors reported the wrong code.</span></li>
+<li><strong>BUG-24</strong><span><code>orWhereIn(col, list)</code> bound the whole list as one parameter.</span></li>
+<li><strong>BUG-25</strong><span><code>orWhereNotIn</code> rendered <code>IN</code> with <code>"&lt;&gt;"</code> as a value.</span></li>
+<li><strong>BUG-26</strong><span>Two parenthesis groups in a row were merged into one.</span></li>
+<li><strong>BUG-27</strong><span><code>orIs()</code> was joined with <code>AND</code>.</span></li>
+<li><strong>BUG-28</strong><span>A null <code>java.util.Date</code> field broke insert and update.</span></li>
+<li><strong>BUG-29</strong><span><code>java.util.Date</code> lost the time of day on PostgreSQL.</span></li>
+<li><strong>BUG-30</strong><span><code>Double</code> and <code>Float</code> were stored as <code>NUMERIC</code>; now <code>DOUBLE PRECISION</code>.</span></li>
+<li><strong>BUG-31</strong><span><code>@Column(numeric, decimal)</code> created the DECIMAL with swapped arguments.</span></li>
+<li><strong>BUG-32</strong><span><code>Time</code> lost its seconds in JSON.</span></li>
+<li><strong>BUG-33</strong><span>Enum and <code>java.util.Date</code> parameters failed on PostgreSQL.</span></li>
+<li><strong>BUG-34</strong><span><code>defaultValue</code> was never applied by <code>insert()</code>.</span></li>
+<li><strong>BUG-35</strong><span><code>foreignInsert</code> silently stored NULL when the related model had no database.</span></li>
+<li><strong>BUG-36</strong><span><code>getNextSequecialId</code> was not implemented on SQLite.</span></li>
+<li><strong>BUG-37</strong><span>Binary values were exported as <code>[B@...</code> text.</span></li>
+<li><strong>BUG-38</strong><span>Exported SQL did not escape backslashes for MySQL.</span></li>
+<li><strong>BUG-39</strong><span>A failed statement left the transaction open and the table locked.</span></li>
+<li><strong>BUG-40</strong><span><code>executeFile</code> ran only the first statement on SQLite.</span></li>
+<li><strong>BUG-41</strong><span><code>tryDropDatabase</code> failed on PostgreSQL.</span></li>
+<li><strong>BUG-42</strong><span>The dynamic pool broke after a refused connection while growing.</span></li>
+<li><strong>BUG-43</strong><span>The README hand-built table example failed on PostgreSQL.</span></li>
+<li><strong>BUG-44</strong><span>Dropping columns failed for keyword, indexed or several columns at once (SQLite).</span></li>
+<li><strong>BUG-45</strong><span>Security: JSON <code>select</code>, <code>orderBy</code> and <code>groupBy</code> accepted SQL expressions that could read any table.</span></li>
+<li><strong>BUG-46</strong><span>Security: the JSON join <code>on</code> condition was raw SQL.</span></li>
+<li><strong>BUG-47</strong><span>Security: <code>select</code>, <code>orderBy</code> and <code>groupBy</code> passed any <code>name(...)</code> as raw SQL.</span></li>
+<li><strong>BUG-48</strong><span>Security: CREATE/DROP DATABASE, CREATE TABLE and DROP INDEX did not escape quotes in names.</span></li>
+<li><strong>BUG-49</strong><span>A failed metadata read left PostgreSQL in an aborted transaction.</span></li>
+<li><strong>BUG-50</strong><span><code>tryExecuteAsJson(String)</code> returned <code>null</code> instead of throwing.</span></li>
+<li><strong>BUG-51</strong><span>Security: a JSON join could target any table, letting a client test values of unrelated tables.</span></li>
+<li><strong>BUG-52</strong><span>Integer fields from JSON wrapped or truncated silently (300 became 44 in a Byte).</span></li>
+<li><strong>BUG-53</strong><span>A JSON filter on a <code>List</code> field compared the column with NULL.</span></li>
+<li><strong>BUG-54</strong><span>Edited models were lost inside a <code>HashSet</code>; two unsaved models were equal.</span></li>
+<li><strong>BUG-55</strong><span><code>ModelList.getColumn</code> returned nulls for an unknown column.</span></li>
+<li><strong>BUG-56</strong><span>Size limits with units (<code>"2MB"</code>) threw during validation.</span></li>
+<li><strong>BUG-57</strong><span>Join types <code>LEFT</code>/<code>RIGHT</code>/<code>INNER</code> without <code>JOIN</code> were refused.</span></li>
+<li><strong>BUG-58</strong><span>Generated keys were never returned for plain SQL without parameters.</span></li>
+<li><strong>BUG-59</strong><span>Migration <code>nullable()</code> was inverted: SQLite and MySQL read nullable columns as NOT NULL.</span></li>
+<li><strong>BUG-60</strong><span><code>foreingKeys()</code> did not name the referenced table and column.</span></li>
+<li><strong>BUG-61</strong><span>Dates from JSON were parsed leniently (2024-02-30 became 1 March) or threw on invalid text.</span></li>
+<li><strong>BUG-62</strong><span>A nested model with invalid JSON printed a stack trace to standard output.</span></li>
+<li><strong>BUG-63</strong><span><code>Byte[]</code> and <code>List&lt;Byte&gt;</code> fields were lost on save and in JSON.</span></li>
+<li><strong>BUG-64</strong><span>Booleans written as <code>"1"</code>, <code>"t"</code> or the JSON number 1 became false.</span></li>
+<li><strong>BUG-65</strong><span>A failed rollback printed its stack trace to the console.</span></li>
+<li><strong>BUG-66</strong><span><code>ModelUtil.toJson(Column)</code> wrote the <code>text</code> key twice.</span></li>
+<li><strong>BUG-67</strong><span><code>java.sql.Blob</code> fields are now refused with a message pointing to <code>byte[]</code>.</span></li>
+<li><strong>BUG-68</strong><span><code>getColumns</code> did not read foreign keys; migrations now report foreign key changes.</span></li>
+<li><strong>BUG-69</strong><span>SQLite did not enforce foreign keys; every connection now does unless <code>foreign_keys=false</code>.</span></li>
+<li><strong>BUG-70</strong><span><code>Migration.migrate</code> failed when a model came before the model it references; referenced tables are now created first.</span></li>
+<li><strong>BUG-71</strong><span><code>Migration.drop</code> failed when a parent came before its child and left the tables dropped before the error; children now go first, in one schema change.</span></li>
+<li><strong>BUG-72</strong><span><code>SeederUtil.json</code> followed the order of the JSON keys and committed row by row; parents now go first, in one transaction.</span></li>
+<li><strong>BUG-73</strong><span><code>NOT NULL</code>, <code>UNIQUE</code> and <code>DEFAULT</code> changed in the model were never applied to existing columns.</span></li>
+<li><strong>BUG-74</strong><span>An index removed from the model was never dropped; the index the migration created is now dropped, hand-made ones are kept.</span></li>
+<li><strong>BUG-75</strong><span><code>Migration.migrate</code> on a class without <code>@Table</code> threw <code>NullPointerException</code>; it now throws <code>IllegalArgumentException</code>.</span></li>
+<li><strong>BUG-76</strong><span><code>varchar = 0</code> emptied strings in <code>cutOffStringLength</code> and failed validation; it now means the default size.</span></li>
+<li><strong>BUG-77</strong><span><code>SeederUtil.json</code> ignored the <code>id</code> given in the JSON; it is now kept and PostgreSQL sequences move past it.</span></li>
+<li><strong>BUG-78</strong><span>A seed value of the wrong type became <code>NULL</code> silently; a warning now names the table, row, column, value and type.</span></li>
+<li><strong>BUG-79</strong><span>The single-model <code>SeederUtil.json</code> reported success when rows failed; it now runs in one transaction.</span></li>
+<li><strong>BUG-80</strong><span>Dates stored as text (SQLite <code>CURRENT_TIMESTAMP</code>, <code>CURRENT_DATE</code>, <code>CURRENT_TIME</code>) were read as <code>NULL</code>; every date format is now read.</span></li>
+<li><strong>BUG-81</strong><span><code>toTime</code> threw <code>ClassCastException</code> for milliseconds given as <code>Short</code>, <code>Double</code> or <code>BigDecimal</code>.</span></li>
+<li><strong>BUG-82</strong><span>A <code>@ValidationCustom</code> rule that threw or could not be created let the value pass; it now makes the value invalid.</span></li>
+<li><strong>BUG-83</strong><span><code>ModelList.set</code> threw on elements that are not objects; <code>getColumnAsList</code> ignored a wrong type.</span></li>
+<li><strong>BUG-84</strong><span><code>Table.serial</code> was only numbered on PostgreSQL; it is now an auto-incremented primary key everywhere.</span></li>
+<li><strong>BUG-85</strong><span><code>Table.setDatabase</code> left the columns in the old dialect; they now follow the new one.</span></li>
+<li><strong>BUG-86</strong><span><code>SynchronizedDatabase.migrate</code> returned a migration bound to the wrapped database, skipping the wrapper's lock.</span></li>
+<li><strong>BUG-87</strong><span><code>SynchronizedDatabase</code> did not pass on <code>tryDropDatabase()</code> and three other driver methods.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Java UniversalJDBC by alexozekoski</span>
+      <a href="https://github.com/alexozekoski/Database">github.com/alexozekoski/Database</a>
+    </div>
+  </footer>
 </body>
 </html>
-

@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package github.alexozk.database.dialect;
 
 import github.alexozk.database.migration.Column;
@@ -11,13 +6,23 @@ import github.alexozk.database.migration.Table;
 import github.alexozk.database.query.CreatedClause;
 import github.alexozk.database.query.QueryType;
 import github.alexozk.database.query.RenderedClause;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
+ * PostgreSQL dialect: double-quote quoting, {@code SERIAL}/{@code BIGSERIAL}, {@code TIMESTAMP}, {@code BYTEA},
+ * {@code ILIKE}, {@code SIMILAR TO} and regular-expression operators, and {@code DROP TABLE ... CASCADE}.
  *
  * @author alexo
  */
 public class PostgreSQLDialect implements Dialect {
+
+    /**
+     * Creates the dialect. A {@link github.alexozk.database.PostgreSQL} database already provides one through {@code getDialect()}.
+     */
+    public PostgreSQLDialect() {
+    }
 
     @Override
     public RenderedClause where(CreatedClause clause, QueryType type) {
@@ -119,7 +124,7 @@ public class PostgreSQLDialect implements Dialect {
         return value;
     }
 
-
+    /** Operators accepted in conditions; anything else is refused (see {@link #allowsOperator(String)}). */
     private static final String[] OPERATORS = {
         "=", "<>", ">", "<", ">=", "<=", "LIKE", "NOT LIKE", "ILIKE", "NOT ILIKE", "BETWEEN", "IS",
         "IS NULL", "IS NOT NULL", "IN", "NOT IN", "SIMILAR TO", "~", "~*",
@@ -213,17 +218,17 @@ public class PostgreSQLDialect implements Dialect {
 
     @Override
     public String createTable(String table) {
-        return "CREATE TABLE \"" + table + "\"";
+        return "CREATE TABLE " + Dialect.quoteName(this, table);
     }
 
     @Override
     public String createDatabase(String database) {
-        return "CREATE DATABASE \"" + database + "\"";
+        return "CREATE DATABASE " + Dialect.quoteName(this, database);
     }
 
     @Override
     public String dropDatabase(String database) {
-        return "DROP DATABASE \"" + database + "\"";
+        return "DROP DATABASE " + Dialect.quoteName(this, database);
     }
 
     @Override
@@ -238,7 +243,7 @@ public class PostgreSQLDialect implements Dialect {
 
     @Override
     public String dropIndex(String index, String table, String... columns) {
-        return "DROP INDEX \"" + index + "\"";
+        return "DROP INDEX " + Dialect.quoteName(this, index);
     }
 
     @Override
@@ -274,7 +279,7 @@ public class PostgreSQLDialect implements Dialect {
     public Column castTypeSQL(String column, String type, String typeName, int dataType, long size, long precision, long decimal, boolean nullable, boolean autoincrement, String defaultValue, String foreignTable, String foreignColumn) {
         Column col = new Column(column, castTypeSQL(column, type, typeName, dataType, size, precision, decimal, nullable, autoincrement, defaultValue), this, true);
 
-        col.nullable(!nullable);
+        col.nullable(nullable);
         if (!("serial".equals(typeName) || "bigserial".equals(typeName))) {
             col.autoincrement(autoincrement);
             col.setDefaultValue(defaultValue);
@@ -287,9 +292,7 @@ public class PostgreSQLDialect implements Dialect {
     public String addColumn(Table table, Column[] cols) {
         StringBuilder sb = new StringBuilder();
         sb.append("ALTER TABLE ");
-        sb.append(carrot());
-        sb.append(table.getName());
-        sb.append(carrot());
+        sb.append(Dialect.quoteName(this, table.getName()));
         boolean first = true;
         for (Column col : cols) {
             if (first) {
@@ -309,9 +312,7 @@ public class PostgreSQLDialect implements Dialect {
     public String dropColumn(Table table, Column[] cols) {
         StringBuilder sb = new StringBuilder();
         sb.append("ALTER TABLE ");
-        sb.append(carrot());
-        sb.append(table.getName());
-        sb.append(carrot());
+        sb.append(Dialect.quoteName(this, table.getName()));
         boolean first = true;
         for (Column col : cols) {
             if (first) {
@@ -320,7 +321,7 @@ public class PostgreSQLDialect implements Dialect {
                 sb.append(",");
             }
             sb.append("\nDROP COLUMN ");
-            sb.append(col.getName());
+            sb.append(Dialect.quoteName(this, col.getName()));
         }
         sb.append(";");
         return sb.toString();
@@ -334,6 +335,83 @@ public class PostgreSQLDialect implements Dialect {
     @Override
     public String carrot() {
         return "\"";
+    }
+
+    @Override
+    public boolean sameType(String declared, String target) {
+        return Dialect.sameCanonicalType(declared, target);
+    }
+
+    /**
+     * {@code ALTER COLUMN ... TYPE}. Character targets use the assignment cast, so a value that does not fit makes
+     * the migration fail instead of being truncated; other targets add {@code USING column::type}. A model default
+     * is dropped before and restored after the change.
+     */
+    @Override
+    public String[] changeColumnType(Table table, Column column) {
+        Column target = column.getTarget();
+        String quoted = Dialect.quoteName(this, column.getName());
+        String prefix = "ALTER TABLE " + Dialect.quoteName(this, table.getName()) + " ALTER COLUMN " + quoted;
+        String type = target.getType();
+        String canonical = Dialect.canonicalType(type);
+        boolean text = canonical != null
+                && (canonical.startsWith("VARCHAR") || canonical.startsWith("CHAR") || "TEXT".equals(canonical));
+        List<String> sql = new ArrayList<>();
+        if (target.getDefaultValue() != null) {
+            sql.add(prefix + " DROP DEFAULT");
+        }
+        sql.add(prefix + " TYPE " + type + (text ? "" : " USING " + quoted + "::" + type));
+        if (target.getDefaultValue() != null) {
+            sql.add(prefix + " SET DEFAULT " + target.getDefaultValue());
+        }
+        return sql.toArray(new String[0]);
+    }
+
+    /**
+     * {@code ALTER COLUMN ... SET/DROP NOT NULL} and {@code SET/DROP DEFAULT}; {@code UNIQUE} is added as a constraint
+     * and removed by dropping the constraint (or the unique index) that the database reported.
+     */
+    @Override
+    public String[] changeColumnFlags(Table table, Column column) {
+        Column target = column.getTarget();
+        String quotedTable = Dialect.quoteName(this, table.getName());
+        String prefix = "ALTER TABLE " + quotedTable + " ALTER COLUMN " + Dialect.quoteName(this, column.getName());
+        List<String> sql = new ArrayList<>();
+        if (column.isNotnullChanged()) {
+            sql.add(prefix + (target.isNotnull() ? " SET NOT NULL" : " DROP NOT NULL"));
+        }
+        if (column.isDefaultChanged()) {
+            sql.add(prefix + (target.getDefaultValue() == null ? " DROP DEFAULT" : " SET DEFAULT " + target.getDefaultValue()));
+        }
+        if (column.isUniqueChanged()) {
+            if (target.isUnique()) {
+                sql.add("ALTER TABLE " + quotedTable + " ADD CONSTRAINT "
+                        + Dialect.quoteName(this, table.getName() + "_" + column.getName() + "_key")
+                        + " UNIQUE (" + Dialect.quoteName(this, column.getName()) + ")");
+            } else if (column.getUniqueIndexName() != null) {
+                String index = Dialect.quoteName(this, column.getUniqueIndexName());
+                sql.add("ALTER TABLE " + quotedTable + " DROP CONSTRAINT IF EXISTS " + index);
+                sql.add("DROP INDEX IF EXISTS " + index);
+            }
+        }
+        return sql.toArray(new String[0]);
+    }
+
+    @Override
+    public String doublePrecision() {
+        return "DOUBLE PRECISION";
+    }
+
+    /** Single quotes are doubled. */
+    @Override
+    public String stringLiteral(String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
+    /** {@code decode(..., 'hex')} produces a BYTEA whatever {@code standard_conforming_strings} is set to. */
+    @Override
+    public String binaryLiteral(byte[] value) {
+        return "decode('" + Dialect.hex(value) + "', 'hex')";
     }
 
     @Override
