@@ -159,6 +159,16 @@ Database fromJson = Database.create(config);      // returns null for an unknown
 | `connect(true)` | Read-only connection (SQLite opens the file with `open_mode=1`). |
 | `getName()`, `getDialect()`, `getConnection()` | Database name, SQL dialect and raw `java.sql.Connection`. |
 
+Every open connection is listed in `Database.CONNECTIONS`, a synchronized `ArrayList`: a database enters when it connects and leaves when it is disconnected (or when a connection attempt fails). A `SynchronizedDatabase` is listed in place of the database it wraps, also after automatic reconnections, and a pool lists each of its connections. Iterate it inside a `synchronized` block:
+
+```java
+synchronized (Database.CONNECTIONS) {
+    for (Database open : Database.CONNECTIONS) {
+        System.out.println(open.getName());
+    }
+}
+```
+
 ## Raw SQL and JSON results
 
 ```java
@@ -673,19 +683,19 @@ The text of a statement (the SQL followed by its parameters) is only built when 
 The tests are plain Java classes with a `main` method (no framework) in [`test/github/alexozk/database`](test/github/alexozk/database). [`RunAllTest`](test/github/alexozk/database/RunAllTest.java) runs every suite and prints one line per suite, with the failed checks under a failing suite:
 
 ```text
-UniversalJDBC test suite - Java 21.0.12.1 - 76 suites
+UniversalJDBC test suite - Java 21.0.12.1 - 79 suites
 ----------------------------------------------------------------------------------------
-[ 1/76] github.alexozk.database.DialectTest ............................ PASS    0.3 s
-[ 2/76] github.alexozk.database.ClauseRenderingTest .................... PASS    0.0 s
+[ 1/79] github.alexozk.database.DialectTest ............................ PASS    0.3 s
+[ 2/79] github.alexozk.database.ClauseRenderingTest .................... PASS    0.0 s
 ...
-[33/76] github.alexozk.database.MaliciousInputTest ..................... PASS    0.3 s
-[34/76] github.alexozk.database.BruteForceTest ......................... PASS   13.2 s
-[35/76] github.alexozk.database.NestedModelTest ........................ PASS    0.6 s
+[33/79] github.alexozk.database.MaliciousInputTest ..................... PASS    0.3 s
+[34/79] github.alexozk.database.BruteForceTest ......................... PASS   13.2 s
+[35/79] github.alexozk.database.NestedModelTest ........................ PASS    0.6 s
 ...
-[75/76] github.alexozk.database.NestedModelTest mysql .................. SKIP    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[76/76] github.alexozk.database.KnownBugsTest .......................... PASS    0.0 s
+[78/79] github.alexozk.database.ConnectionListTest mysql ............... SKIP    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[79/79] github.alexozk.database.KnownBugsTest .......................... PASS    0.0 s
 ----------------------------------------------------------------------------------------
-Suites: 76 | PASS: 57 | FAIL: 0 | SKIP: 19 | Checks: 4208 | Time: 58.2 s
+Suites: 79 | PASS: 59 | FAIL: 0 | SKIP: 20 | Checks: 4225 | Time: 62.6 s
 ```
 
 In NetBeans, open `RunAllTest.java` and use **Run File** (Shift+F6). From a terminal:
@@ -752,6 +762,7 @@ On Java 22 or newer the SQLite driver prints `WARNING: A restricted method in ja
 | `MaliciousInputTest` | What a hostile client or a hostile situation can do: JSON paging that overflows, nesting 3000 levels deep, thousands of conditions and values, huge patterns, operators that do not fit the column, regular expressions, NUL characters, dates out of range, `groupBy` with other columns, cycles in `toJson`, `first()` on a failing query, listeners that change the listeners or write through a `SynchronizedDatabase` in a transaction, a connection dropped inside a transaction, NOT NULL over existing NULLs and the Turkish locale. MySQL variant with `-Dtests.mysql=true`. |
 | `BruteForceTest` | Thousands of random JSON queries and random model bodies (seeded: `-Dtests.brute.seed`, `-Dtests.brute.cases`), a random walk through six versions of a schema with data, 16 threads on a `SynchronizedDatabase` with transactions rolled back, 8 threads on a `PoolDatabase`, a 5 MB text and 20 000 rows in one transaction. MySQL variant with `-Dtests.mysql=true`. |
 | `NestedModelTest` | Models inside models: references saved as ids (arrays and lists as arrays of ids), models stored as JSON at every level, `foreignInsert`/`foreignUpdate`, `set(JSON)`, references to missing rows, cycles and chains of 2000 rows without stack overflow, one query per level instead of per row, nesting limits, `join = true`, and arrays and lists of every supported type. MySQL variant with `-Dtests.mysql=true`. |
+| `ConnectionListTest` | `Database.CONNECTIONS`: listed once while open, removed on disconnect or failed connection, wrappers listed in place of the wrapped database (also across reconnections), pools, and 16 threads opening and closing connections. MySQL variant with `-Dtests.mysql=true`. |
 | `PostgreSQL*Test` and every suite followed by `postgres` | The same scenarios on a real PostgreSQL (`localhost:5432`, user/password `postgres`, database `chatgpt`); skipped when the server is down. Use `-Dtests.pg.host`, `-Dtests.pg.port`, `-Dtests.pg.user`, `-Dtests.pg.password` and `-Dtests.pg.database` to point elsewhere. |
 | `MySQLMigrationTest` and every suite followed by `mysql` | The same scenarios on MySQL, with the settings above; skipped unless `-Dtests.mysql=true` (or `MySQLRunAllTest`). |
 | `KnownBugsTest` | Regression checks for the defects fixed in this version (see [Fixed defects](#fixed-defects)). |

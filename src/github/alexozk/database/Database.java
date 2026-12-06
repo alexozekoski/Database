@@ -96,6 +96,44 @@ public abstract class Database {
      */
     public static DatabaseListener DEFAULT_LISTENER = null;
 
+    /**
+     * Every database whose connection is open: a database enters when {@code tryConnect} (or {@code connect})
+     * succeeds and leaves when it is disconnected, or when a new connection attempt fails. A
+     * {@link SynchronizedDatabase} is listed instead of the database it wraps.
+     *
+     * <p>The list is synchronized; iterate it inside {@code synchronized (Database.CONNECTIONS)}. A connection the
+     * server closed stays listed until {@code tryDisconnect} or the next connection attempt.</p>
+     */
+    public static final List<Database> CONNECTIONS = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    /**
+     * Adds a database to {@link #CONNECTIONS}, once.
+     *
+     * @param database the database whose connection opened
+     */
+    static void track(Database database) {
+        synchronized (CONNECTIONS) {
+            if (!CONNECTIONS.contains(database.listedAs)) {
+                CONNECTIONS.add(database.listedAs);
+            }
+        }
+    }
+
+    /**
+     * Removes a database from {@link #CONNECTIONS}.
+     *
+     * @param database the database whose connection closed
+     */
+    static void untrack(Database database) {
+        CONNECTIONS.remove(database.listedAs);
+    }
+
+    /**
+     * The object that stands for this database in {@link #CONNECTIONS}: itself, or the {@link SynchronizedDatabase}
+     * that wraps it, so reconnections made inside the wrapper keep listing the wrapper.
+     */
+    Database listedAs = this;
+
     /** Whether the SQL that runs is printed. */
     private boolean debugger = false;
 
@@ -613,11 +651,17 @@ public abstract class Database {
         if (props == null) {
             props = new Properties();
         }
-        url = getConnectUrl(url, props);
-        getConnectProps(url, props);
-        con = tryConnectWithProps(url, props);
-        con.setReadOnly(readOnly);
-        con.setAutoCommit(false);
+        try {
+            url = getConnectUrl(url, props);
+            getConnectProps(url, props);
+            con = tryConnectWithProps(url, props);
+            con.setReadOnly(readOnly);
+            con.setAutoCommit(false);
+        } catch (SQLException | RuntimeException failed) {
+            untrack(this);
+            throw failed;
+        }
+        track(this);
     }
 
     /**
@@ -767,8 +811,12 @@ public abstract class Database {
      * @throws SQLException if the driver fails to close it
      */
     public void tryDisconnect() throws SQLException {
-        if (con != null) {
-            con.close();
+        try {
+            if (con != null) {
+                con.close();
+            }
+        } finally {
+            untrack(this);
         }
     }
 

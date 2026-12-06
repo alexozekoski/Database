@@ -517,86 +517,89 @@ java -cp &quot;build/classes:build/test/classes:lib/*&quot; \
             twice, on SQLite and on PostgreSQL. Without a server the PostgreSQL suites are reported as SKIP, and the MySQL
             suites run only on request.</p>
         </div>
-        <div class="terminal"><pre><code>UniversalJDBC test suite - Java 21.0.12.1 - 76 suites
+        <div class="terminal"><pre><code>UniversalJDBC test suite - Java 21.0.12.1 - 79 suites
 ----------------------------------------------------------------------------------------
-[ 1/76] github.alexozk.database.DialectTest ............................ <span class="pass">PASS</span>    0.3 s
-[ 2/76] github.alexozk.database.ClauseRenderingTest .................... <span class="pass">PASS</span>    0.0 s
-[ 3/76] github.alexozk.database.DatabaseApiTest ........................ <span class="pass">PASS</span>    0.1 s
-[ 4/76] github.alexozk.database.SQLiteIntegrationTest .................. <span class="pass">PASS</span>    0.1 s
-[ 5/76] github.alexozk.database.SQLiteMigrationTest .................... <span class="pass">PASS</span>    0.0 s
-[ 6/76] github.alexozk.database.MigrationSchemaTest .................... <span class="pass">PASS</span>    0.1 s
-[ 7/76] github.alexozk.database.SqlInjectionTest ....................... <span class="pass">PASS</span>    0.0 s
-[ 8/76] github.alexozk.database.ModelCrudTest .......................... <span class="pass">PASS</span>    0.0 s
-[ 9/76] github.alexozk.database.ModelJsonCastTest ...................... <span class="pass">PASS</span>    0.0 s
-[10/76] github.alexozk.database.ModelListenerTest ...................... <span class="pass">PASS</span>    0.0 s
-[11/76] github.alexozk.database.QueryModelJsonTest ..................... <span class="pass">PASS</span>    0.1 s
-[12/76] github.alexozk.database.ValidationTest ......................... <span class="pass">PASS</span>    0.0 s
-[13/76] github.alexozk.database.TransactionTest ........................ <span class="pass">PASS</span>    0.0 s
-[14/76] github.alexozk.database.PoolDatabaseTest ....................... <span class="pass">PASS</span>    0.0 s
-[15/76] github.alexozk.database.ConcurrencyStressTest .................. <span class="pass">PASS</span>    1.2 s
-[16/76] github.alexozk.database.QueryDifferentialTest .................. <span class="pass">PASS</span>    0.4 s
-[17/76] github.alexozk.database.TypeRoundTripTest ...................... <span class="pass">PASS</span>    0.1 s
-[18/76] github.alexozk.database.ModelBehaviourTest ..................... <span class="pass">PASS</span>    0.0 s
-[19/76] github.alexozk.database.SchemaAndExportTest .................... <span class="pass">PASS</span>    0.0 s
-[20/76] github.alexozk.database.ConnectionRobustnessTest ............... <span class="pass">PASS</span>    0.6 s
-[21/76] github.alexozk.database.MigrationTypeChangeTest ................ <span class="pass">PASS</span>    0.1 s
-[22/76] github.alexozk.database.SqlInjectionFuzzTest ................... <span class="pass">PASS</span>    0.6 s
-[23/76] github.alexozk.database.ModelEdgeTest .......................... <span class="pass">PASS</span>    0.0 s
-[24/76] github.alexozk.database.ValidationEdgeTest ..................... <span class="pass">PASS</span>    0.0 s
-[25/76] github.alexozk.database.QueryExtrasTest ........................ <span class="pass">PASS</span>    0.0 s
-[26/76] github.alexozk.database.MigrationApiTest ....................... <span class="pass">PASS</span>    0.0 s
-[27/76] github.alexozk.database.DatabaseWrapperTest .................... <span class="pass">PASS</span>    0.1 s
-[28/76] github.alexozk.database.MigrationScenarioTest .................. <span class="pass">PASS</span>    0.1 s
-[29/76] github.alexozk.database.MigrationFlagsTest ..................... <span class="pass">PASS</span>    0.1 s
-[30/76] github.alexozk.database.GeneralAreasTest ....................... <span class="pass">PASS</span>    0.0 s
-[31/76] github.alexozk.database.HelpersAndConversionsTest .............. <span class="pass">PASS</span>    0.2 s
-[32/76] github.alexozk.database.SynchronizedMigrationTest .............. <span class="pass">PASS</span>    0.2 s
-[33/76] github.alexozk.database.MaliciousInputTest ..................... <span class="pass">PASS</span>    0.3 s
-[34/76] github.alexozk.database.BruteForceTest ......................... <span class="pass">PASS</span>   13.2 s
-[35/76] github.alexozk.database.NestedModelTest ........................ <span class="pass">PASS</span>    0.6 s
-[36/76] github.alexozk.database.PostgreSQLIntegrationTest .............. <span class="pass">PASS</span>    0.4 s
-[37/76] github.alexozk.database.PostgreSQLMigrationTest ................ <span class="pass">PASS</span>    0.6 s
-[38/76] github.alexozk.database.SqlInjectionTest postgres .............. <span class="pass">PASS</span>    0.1 s
-[39/76] github.alexozk.database.QueryDifferentialTest postgres ......... <span class="pass">PASS</span>    0.9 s
-[40/76] github.alexozk.database.TypeRoundTripTest postgres ............. <span class="pass">PASS</span>    0.1 s
-[41/76] github.alexozk.database.ModelBehaviourTest postgres ............ <span class="pass">PASS</span>    0.1 s
-[42/76] github.alexozk.database.SchemaAndExportTest postgres ........... <span class="pass">PASS</span>    0.2 s
-[43/76] github.alexozk.database.ConnectionRobustnessTest postgres ...... <span class="pass">PASS</span>   17.4 s
-[44/76] github.alexozk.database.MigrationTypeChangeTest postgres ....... <span class="pass">PASS</span>    0.8 s
-[45/76] github.alexozk.database.SqlInjectionFuzzTest postgres .......... <span class="pass">PASS</span>    2.7 s
-[46/76] github.alexozk.database.ModelEdgeTest postgres ................. <span class="pass">PASS</span>    0.1 s
-[47/76] github.alexozk.database.QueryExtrasTest postgres ............... <span class="pass">PASS</span>    0.1 s
-[48/76] github.alexozk.database.MigrationApiTest postgres .............. <span class="pass">PASS</span>    0.2 s
-[49/76] github.alexozk.database.DatabaseWrapperTest postgres ........... <span class="pass">PASS</span>    0.4 s
-[50/76] github.alexozk.database.MigrationScenarioTest postgres ......... <span class="pass">PASS</span>    0.6 s
-[51/76] github.alexozk.database.MigrationFlagsTest postgres ............ <span class="pass">PASS</span>    0.6 s
-[52/76] github.alexozk.database.GeneralAreasTest postgres .............. <span class="pass">PASS</span>    0.1 s
-[53/76] github.alexozk.database.SynchronizedMigrationTest postgres ..... <span class="pass">PASS</span>    0.7 s
-[54/76] github.alexozk.database.MaliciousInputTest postgres ............ <span class="pass">PASS</span>    1.1 s
-[55/76] github.alexozk.database.BruteForceTest postgres ................ <span class="pass">PASS</span>   11.2 s
-[56/76] github.alexozk.database.NestedModelTest postgres ............... <span class="pass">PASS</span>    0.8 s
-[57/76] github.alexozk.database.MySQLMigrationTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[58/76] github.alexozk.database.QueryDifferentialTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[59/76] github.alexozk.database.TypeRoundTripTest mysql ................ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[60/76] github.alexozk.database.ModelBehaviourTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[61/76] github.alexozk.database.SchemaAndExportTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[62/76] github.alexozk.database.ConnectionRobustnessTest mysql ......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[63/76] github.alexozk.database.MigrationTypeChangeTest mysql .......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[64/76] github.alexozk.database.SqlInjectionFuzzTest mysql ............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[65/76] github.alexozk.database.ModelEdgeTest mysql .................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[66/76] github.alexozk.database.QueryExtrasTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[67/76] github.alexozk.database.MigrationApiTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[68/76] github.alexozk.database.DatabaseWrapperTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[69/76] github.alexozk.database.MigrationScenarioTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[70/76] github.alexozk.database.MigrationFlagsTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[71/76] github.alexozk.database.GeneralAreasTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[72/76] github.alexozk.database.SynchronizedMigrationTest mysql ........ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[73/76] github.alexozk.database.MaliciousInputTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[74/76] github.alexozk.database.BruteForceTest mysql ................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[75/76] github.alexozk.database.NestedModelTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[76/76] github.alexozk.database.KnownBugsTest .......................... <span class="pass">PASS</span>    0.0 s
+[ 1/79] github.alexozk.database.DialectTest ............................ <span class="pass">PASS</span>    0.3 s
+[ 2/79] github.alexozk.database.ClauseRenderingTest .................... <span class="pass">PASS</span>    0.1 s
+[ 3/79] github.alexozk.database.DatabaseApiTest ........................ <span class="pass">PASS</span>    0.1 s
+[ 4/79] github.alexozk.database.SQLiteIntegrationTest .................. <span class="pass">PASS</span>    0.1 s
+[ 5/79] github.alexozk.database.SQLiteMigrationTest .................... <span class="pass">PASS</span>    0.1 s
+[ 6/79] github.alexozk.database.MigrationSchemaTest .................... <span class="pass">PASS</span>    0.1 s
+[ 7/79] github.alexozk.database.SqlInjectionTest ....................... <span class="pass">PASS</span>    0.0 s
+[ 8/79] github.alexozk.database.ModelCrudTest .......................... <span class="pass">PASS</span>    0.1 s
+[ 9/79] github.alexozk.database.ModelJsonCastTest ...................... <span class="pass">PASS</span>    0.1 s
+[10/79] github.alexozk.database.ModelListenerTest ...................... <span class="pass">PASS</span>    0.0 s
+[11/79] github.alexozk.database.QueryModelJsonTest ..................... <span class="pass">PASS</span>    0.1 s
+[12/79] github.alexozk.database.ValidationTest ......................... <span class="pass">PASS</span>    0.0 s
+[13/79] github.alexozk.database.TransactionTest ........................ <span class="pass">PASS</span>    0.0 s
+[14/79] github.alexozk.database.PoolDatabaseTest ....................... <span class="pass">PASS</span>    0.0 s
+[15/79] github.alexozk.database.ConcurrencyStressTest .................. <span class="pass">PASS</span>    1.3 s
+[16/79] github.alexozk.database.QueryDifferentialTest .................. <span class="pass">PASS</span>    0.4 s
+[17/79] github.alexozk.database.TypeRoundTripTest ...................... <span class="pass">PASS</span>    0.0 s
+[18/79] github.alexozk.database.ModelBehaviourTest ..................... <span class="pass">PASS</span>    0.0 s
+[19/79] github.alexozk.database.SchemaAndExportTest .................... <span class="pass">PASS</span>    0.0 s
+[20/79] github.alexozk.database.ConnectionRobustnessTest ............... <span class="pass">PASS</span>    0.6 s
+[21/79] github.alexozk.database.MigrationTypeChangeTest ................ <span class="pass">PASS</span>    0.1 s
+[22/79] github.alexozk.database.SqlInjectionFuzzTest ................... <span class="pass">PASS</span>    0.6 s
+[23/79] github.alexozk.database.ModelEdgeTest .......................... <span class="pass">PASS</span>    0.0 s
+[24/79] github.alexozk.database.ValidationEdgeTest ..................... <span class="pass">PASS</span>    0.0 s
+[25/79] github.alexozk.database.QueryExtrasTest ........................ <span class="pass">PASS</span>    0.0 s
+[26/79] github.alexozk.database.MigrationApiTest ....................... <span class="pass">PASS</span>    0.0 s
+[27/79] github.alexozk.database.DatabaseWrapperTest .................... <span class="pass">PASS</span>    0.1 s
+[28/79] github.alexozk.database.MigrationScenarioTest .................. <span class="pass">PASS</span>    0.1 s
+[29/79] github.alexozk.database.MigrationFlagsTest ..................... <span class="pass">PASS</span>    0.1 s
+[30/79] github.alexozk.database.GeneralAreasTest ....................... <span class="pass">PASS</span>    0.0 s
+[31/79] github.alexozk.database.HelpersAndConversionsTest .............. <span class="pass">PASS</span>    0.1 s
+[32/79] github.alexozk.database.SynchronizedMigrationTest .............. <span class="pass">PASS</span>    0.1 s
+[33/79] github.alexozk.database.MaliciousInputTest ..................... <span class="pass">PASS</span>    0.4 s
+[34/79] github.alexozk.database.BruteForceTest ......................... <span class="pass">PASS</span>   15.4 s
+[35/79] github.alexozk.database.NestedModelTest ........................ <span class="pass">PASS</span>    0.5 s
+[36/79] github.alexozk.database.ConnectionListTest ..................... <span class="pass">PASS</span>    0.0 s
+[37/79] github.alexozk.database.PostgreSQLIntegrationTest .............. <span class="pass">PASS</span>    0.5 s
+[38/79] github.alexozk.database.PostgreSQLMigrationTest ................ <span class="pass">PASS</span>    0.5 s
+[39/79] github.alexozk.database.SqlInjectionTest postgres .............. <span class="pass">PASS</span>    0.2 s
+[40/79] github.alexozk.database.QueryDifferentialTest postgres ......... <span class="pass">PASS</span>    1.3 s
+[41/79] github.alexozk.database.TypeRoundTripTest postgres ............. <span class="pass">PASS</span>    0.1 s
+[42/79] github.alexozk.database.ModelBehaviourTest postgres ............ <span class="pass">PASS</span>    0.1 s
+[43/79] github.alexozk.database.SchemaAndExportTest postgres ........... <span class="pass">PASS</span>    0.3 s
+[44/79] github.alexozk.database.ConnectionRobustnessTest postgres ...... <span class="pass">PASS</span>   12.7 s
+[45/79] github.alexozk.database.MigrationTypeChangeTest postgres ....... <span class="pass">PASS</span>    0.9 s
+[46/79] github.alexozk.database.SqlInjectionFuzzTest postgres .......... <span class="pass">PASS</span>    3.4 s
+[47/79] github.alexozk.database.ModelEdgeTest postgres ................. <span class="pass">PASS</span>    0.1 s
+[48/79] github.alexozk.database.QueryExtrasTest postgres ............... <span class="pass">PASS</span>    0.1 s
+[49/79] github.alexozk.database.MigrationApiTest postgres .............. <span class="pass">PASS</span>    0.2 s
+[50/79] github.alexozk.database.DatabaseWrapperTest postgres ........... <span class="pass">PASS</span>    0.3 s
+[51/79] github.alexozk.database.MigrationScenarioTest postgres ......... <span class="pass">PASS</span>    0.7 s
+[52/79] github.alexozk.database.MigrationFlagsTest postgres ............ <span class="pass">PASS</span>    0.7 s
+[53/79] github.alexozk.database.GeneralAreasTest postgres .............. <span class="pass">PASS</span>    0.1 s
+[54/79] github.alexozk.database.SynchronizedMigrationTest postgres ..... <span class="pass">PASS</span>    0.9 s
+[55/79] github.alexozk.database.MaliciousInputTest postgres ............ <span class="pass">PASS</span>    1.1 s
+[56/79] github.alexozk.database.BruteForceTest postgres ................ <span class="pass">PASS</span>   12.7 s
+[57/79] github.alexozk.database.NestedModelTest postgres ............... <span class="pass">PASS</span>    0.9 s
+[58/79] github.alexozk.database.ConnectionListTest postgres ............ <span class="pass">PASS</span>    3.4 s
+[59/79] github.alexozk.database.MySQLMigrationTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[60/79] github.alexozk.database.QueryDifferentialTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[61/79] github.alexozk.database.TypeRoundTripTest mysql ................ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[62/79] github.alexozk.database.ModelBehaviourTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[63/79] github.alexozk.database.SchemaAndExportTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[64/79] github.alexozk.database.ConnectionRobustnessTest mysql ......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[65/79] github.alexozk.database.MigrationTypeChangeTest mysql .......... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[66/79] github.alexozk.database.SqlInjectionFuzzTest mysql ............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[67/79] github.alexozk.database.ModelEdgeTest mysql .................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[68/79] github.alexozk.database.QueryExtrasTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[69/79] github.alexozk.database.MigrationApiTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[70/79] github.alexozk.database.DatabaseWrapperTest mysql .............. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[71/79] github.alexozk.database.MigrationScenarioTest mysql ............ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[72/79] github.alexozk.database.MigrationFlagsTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[73/79] github.alexozk.database.GeneralAreasTest mysql ................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[74/79] github.alexozk.database.SynchronizedMigrationTest mysql ........ <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[75/79] github.alexozk.database.MaliciousInputTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[76/79] github.alexozk.database.BruteForceTest mysql ................... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[77/79] github.alexozk.database.NestedModelTest mysql .................. <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[78/79] github.alexozk.database.ConnectionListTest mysql ............... <span class="skip">SKIP</span>    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[79/79] github.alexozk.database.KnownBugsTest .......................... <span class="pass">PASS</span>    0.0 s
 ----------------------------------------------------------------------------------------
-Suites: 76 | PASS: 57 | FAIL: 0 | SKIP: 19 | Checks: 4208 | Time: 58.2 s
+Suites: 79 | PASS: 59 | FAIL: 0 | SKIP: 20 | Checks: 4225 | Time: 62.6 s
 RESULT: SUCCESS</code></pre></div>
         <div class="table-scroll suites">
           <table>
@@ -636,6 +639,7 @@ RESULT: SUCCESS</code></pre></div>
 <tr><th scope="row"><code>MaliciousInputTest</code></th><td>What a hostile client or situation can do: JSON limits, operators, NUL, dates out of range, groupBy, cycles, listeners, a connection dropped inside a transaction</td></tr>
 <tr><th scope="row"><code>BruteForceTest</code></th><td>Thousands of random JSON queries and model bodies, a random walk through six schema versions, threads on SynchronizedDatabase and PoolDatabase, large values</td></tr>
 <tr><th scope="row"><code>NestedModelTest</code></th><td>Models inside models: references as ids, JSON models at every level, cycles and long chains without stack overflow, one query per level, every cast in arrays and lists</td></tr>
+<tr><th scope="row"><code>ConnectionListTest</code></th><td>Database.CONNECTIONS: open connections listed once, removed on disconnect or failure, wrappers, pools and threads</td></tr>
 <tr><th scope="row"><code>PostgreSQL*Test / ... postgres</code></th><td>The same scenarios on a real PostgreSQL server</td></tr>
 <tr><th scope="row"><code>MySQLMigrationTest / ... mysql</code></th><td>The same scenarios on MySQL (opt-in: -Dtests.mysql=true, MySQLRunAllTest or scripts/run-mysql-tests.ps1)</td></tr>
 <tr><th scope="row"><code>KnownBugsTest</code></th><td>Regression checks for the defects fixed in this version</td></tr>

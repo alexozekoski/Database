@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Runs every test suite of the project and prints one line per suite:
  *
  * <pre>
- * [ 3/76] github.alexozk.database.DatabaseApiTest ......................... PASS    0.4 s
+ * [ 3/79] github.alexozk.database.DatabaseApiTest ......................... PASS    0.4 s
  * </pre>
  *
  * <p>
@@ -126,6 +126,7 @@ public final class RunAllTest {
                 new Suite("MaliciousInputTest", false),
                 new Suite("BruteForceTest", false),
                 new Suite("NestedModelTest", false),
+                new Suite("ConnectionListTest", false),
                 new Suite("PostgreSQLIntegrationTest", true),
                 new Suite("PostgreSQLMigrationTest", true),
                 new Suite("SqlInjectionTest", true, "postgres"),
@@ -147,6 +148,7 @@ public final class RunAllTest {
                 new Suite("MaliciousInputTest", true, "postgres"),
                 new Suite("BruteForceTest", true, "postgres"),
                 new Suite("NestedModelTest", true, "postgres"),
+                new Suite("ConnectionListTest", true, "postgres"),
                 new Suite("MySQLMigrationTest", false, "mysql"),
                 new Suite("QueryDifferentialTest", false, "mysql"),
                 new Suite("TypeRoundTripTest", false, "mysql"),
@@ -166,6 +168,7 @@ public final class RunAllTest {
                 new Suite("MaliciousInputTest", false, "mysql"),
                 new Suite("BruteForceTest", false, "mysql"),
                 new Suite("NestedModelTest", false, "mysql"),
+                new Suite("ConnectionListTest", false, "mysql"),
                 new Suite("KnownBugsTest", false));
     }
 

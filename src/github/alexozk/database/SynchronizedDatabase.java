@@ -39,6 +39,14 @@ public class SynchronizedDatabase extends Database {
      */
     public SynchronizedDatabase(Database database) {
         this.database = database;
+        synchronized (CONNECTIONS) {
+            // from now on the wrapper stands for this connection in Database.CONNECTIONS
+            int at = CONNECTIONS.indexOf(database.listedAs);
+            database.listedAs = this;
+            if (at >= 0) {
+                CONNECTIONS.set(at, this);
+            }
+        }
     }
 
     @Override
