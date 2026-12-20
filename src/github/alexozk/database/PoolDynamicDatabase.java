@@ -135,6 +135,11 @@ public class PoolDynamicDatabase {
     /**
      * Gives a borrowed connection back; idle connections above {@code min} are closed and removed.
      *
+     * <p>Do not use the connection after giving it back. A removed connection is closed with
+     * {@link Database#disconnect()}, so it is not reopened automatically: a statement on it (from a model that kept
+     * it, or from another borrower after it was given back twice) fails with an {@link java.sql.SQLException} instead
+     * of opening a connection outside the pool that nobody would close.</p>
+     *
      * @param database the connection returned by {@link #allocateNextDatabase()}
      * @return how many borrowers still use it, or {@code -1} when it does not belong to the pool
      */

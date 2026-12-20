@@ -64,7 +64,14 @@ public final class DialectTest {
         t.equal(pg.binaryLiteral(bytes), "decode('000fab27', 'hex')", "PostgreSQL exports binary data with decode()");
         t.equal(my.binaryLiteral(bytes), "X'000fab27'", "MySQL exports binary data as X''");
         t.equal(lite.binaryLiteral(bytes), "X'000fab27'", "SQLite exports binary data as X''");
-        t.equal(pg.stringLiteral("it's \\"), "'it''s \\'", "PostgreSQL string literal doubles quotes only");
+        t.equal(pg.stringLiteral("it's"), "'it''s'", "PostgreSQL string literal without backslash doubles quotes only");
+        t.equal(pg.stringLiteral("it's \\"), "E'it''s \\\\'",
+                "PostgreSQL string literal with a backslash is E'' with backslashes doubled (standard_conforming_strings off)");
+        t.equal(pg.nonFiniteLiteral(Double.NaN), "'NaN'", "PostgreSQL exports NaN as 'NaN'");
+        t.equal(pg.nonFiniteLiteral(Double.NEGATIVE_INFINITY), "'-Infinity'", "PostgreSQL exports -Infinity as '-Infinity'");
+        t.equal(lite.nonFiniteLiteral(Double.POSITIVE_INFINITY), "9e999", "SQLite exports Infinity as 9e999");
+        t.equal(lite.nonFiniteLiteral(Double.NaN), "null", "SQLite exports NaN as null (it stores NaN as NULL)");
+        t.equal(my.nonFiniteLiteral(Double.NaN), "null", "MySQL exports NaN as null");
         t.equal(my.stringLiteral("it's \\"), "'it''s \\\\'", "MySQL string literal also doubles backslashes");
         t.equal(lite.stringLiteral("O'Brien"), "'O''Brien'", "SQLite string literal doubles quotes");
         for (Dialect d : new Dialect[]{pg, my, lite}) {

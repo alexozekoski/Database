@@ -101,13 +101,58 @@ final class JsonQuery<M extends Model<M>> {
      * @param model the model whose columns may be used
      * @param allowedJoins tables allowed in {@code "join"} besides those referenced by foreign keys
      * @param joinedBefore tables joined by earlier JSON of the same query
+     * @param joinModels models allowed by {@code allowJsonJoins(Class...)}, by lower-case table name
      */
-    JsonQuery(QueryModel<M> query, Class<? extends Model<M>> model, List<String> allowedJoins, List<String> joinedBefore) {
+    JsonQuery(QueryModel<M> query, Class<? extends Model<M>> model, List<String> allowedJoins, List<String> joinedBefore,
+            Map<String, Class<?>> joinModels) {
         this.query = query;
         this.model = model;
         this.allowedJoins = allowedJoins;
         this.joined.addAll(joinedBefore);
+        this.joinModels = joinModels;
         this.dialect = query.getDatabase().getDialect();
+    }
+
+    /** Models allowed by {@code allowJsonJoins(Class...)}, by lower-case table name. */
+    private final Map<String, Class<?>> joinModels;
+
+    /**
+     * The model of a joined table, when it is known: allowed with {@code allowJsonJoins(Class...)} or referenced by a
+     * {@code foreignKey} of the model. {@code null} for a table allowed only by name.
+     *
+     * @param table the joined table
+     * @return the model class, or {@code null}
+     */
+    private Class<?> joinedModel(String table) {
+        Class<?> known = joinModels.get(table.toLowerCase(Locale.ROOT));
+        if (known != null) {
+            return known;
+        }
+        for (Field field : ModelUtil.getAllColumns(model)) {
+            Column column = field.getAnnotation(Column.class);
+            if (ModelUtil.isForeign(column) && table.equalsIgnoreCase(ModelUtil.getTable(column.foreignKey()))) {
+                return column.foreignKey();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The database name of a selectable column of {@code joinedModel} called {@code name} (column or field name), or
+     * {@code null}: a column the joined model hides cannot be used in a join condition.
+     *
+     * @param joinedModel the joined model
+     * @param name the column as the JSON names it
+     * @return the column name, or {@code null}
+     */
+    private static String selectableColumn(Class<?> joinedModel, String name) {
+        for (Field field : ModelUtil.getAllColumns(joinedModel)) {
+            Column column = field.getAnnotation(Column.class);
+            if (column.select() && (name.equals(column.value()) || (!column.name().isEmpty() && name.equals(column.name())))) {
+                return column.value();
+            }
+        }
+        return null;
     }
 
     /**
@@ -874,6 +919,16 @@ final class JsonQuery<M extends Model<M>> {
                 warn("join to \"" + table + "\": " + other + " is not a column name");
                 return;
             }
+            Class<?> joinedModel = joinedModel(table);
+            if (joinedModel != null) {
+                String selectable = selectableColumn(joinedModel, foreign);
+                if (selectable == null) {
+                    warn("join to \"" + table + "\": \"" + foreign + "\" is not a selectable column of "
+                            + joinedModel.getSimpleName());
+                    return;
+                }
+                foreign = selectable;
+            }
             pairs.add(Query.parseColumn(table, foreign, dialect) + " = " + local);
         }
         query.joinRaw(type + " JOIN", table, String.join(" AND ", pairs));
@@ -897,6 +952,11 @@ final class JsonQuery<M extends Model<M>> {
         String column = text.substring(dot + 1);
         for (String earlier : joined) {
             if (earlier.equalsIgnoreCase(table) && IDENTIFIER.matcher(column).matches()) {
+                Class<?> joinedModel = joinedModel(earlier);
+                if (joinedModel != null) {
+                    String selectable = selectableColumn(joinedModel, column);
+                    return selectable == null ? null : Query.parseColumn(earlier, selectable, dialect);
+                }
                 return Query.parseColumn(earlier, column, dialect);
             }
         }

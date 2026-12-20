@@ -41,6 +41,11 @@ public class QueryModel<M extends Model<M>> extends Query<QueryModel<M>> {
     private final List<String> jsonJoinTables = new ArrayList<>();
     /** Tables already joined by {@link #query(JsonObject)}, which later join conditions may reference. */
     private final List<String> jsonJoinedTables = new ArrayList<>();
+    /**
+     * Models allowed by {@link #allowJsonJoins(Class...)}, by table name: a JSON join to them may only use their
+     * selectable columns.
+     */
+    private final java.util.Map<String, Class<?>> jsonJoinModels = new java.util.LinkedHashMap<>();
 
     /**
      * Creates a query for a model class.
@@ -275,7 +280,7 @@ public class QueryModel<M extends Model<M>> extends Query<QueryModel<M>> {
      * @return the parser
      */
     private JsonQuery<M> parser() {
-        return new JsonQuery<>(this, classe, jsonJoinTables, jsonJoinedTables);
+        return new JsonQuery<>(this, classe, jsonJoinTables, jsonJoinedTables, jsonJoinModels);
     }
 
     /**
@@ -309,7 +314,10 @@ public class QueryModel<M extends Model<M>> extends Query<QueryModel<M>> {
     }
 
     /**
-     * Allows {@link #query(JsonObject)} to join the tables of these models (their {@code @Table} names).
+     * Allows {@link #query(JsonObject)} to join the tables of these models (their {@code @Table} names). The
+     * {@code "on"} of such a join may only name selectable columns of the joined model, so a client cannot compare
+     * with a column the model hides ({@code select = false}). Prefer this to {@link #allowJsonJoins(String...)}, which
+     * cannot know which columns of a plain table are hidden.
      *
      * @param models the model classes
      * @return this query
@@ -322,6 +330,7 @@ public class QueryModel<M extends Model<M>> extends Query<QueryModel<M>> {
                 throw new IllegalArgumentException(model + " has no @Table");
             }
             jsonJoinTables.add(table);
+            jsonJoinModels.put(table.toLowerCase(java.util.Locale.ROOT), model);
         }
         return this;
     }

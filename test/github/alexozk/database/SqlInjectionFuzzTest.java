@@ -323,7 +323,7 @@ public final class SqlInjectionFuzzTest {
                 long changed = db.query().table("inj_users").set("role", payload).where("name", payload).tryExecuteUpdate();
                 String stored = db.query().table("inj_users").select("role").where("name", payload).getAsJsonArray()
                         .get(0).getAsJsonObject().get("role").getAsString();
-                return changed == 1 && stored.equals(payload) ? null : "updated " + changed + " rows / stored " + show(stored);
+                return changed == 1 && stored.equals(saved(payload)) ? null : "updated " + changed + " rows / stored " + show(stored);
             });
             TestKit.quietly(() -> db.query().table("inj_users").set("role", "user").where("name", payload).tryExecuteUpdate());
             run(entries[9], payload, () -> {
@@ -407,7 +407,7 @@ public final class SqlInjectionFuzzTest {
                 }
                 try {
                     InjUser read = db.query(InjUser.class).where("id", user.id).tryFirst();
-                    if (!payload.equals(read.name) || !payload.equals(read.email)) {
+                    if (!saved(payload).equals(read.name) || !saved(payload).equals(read.email)) {
                         return "stored " + show(read.name);
                     }
                     if (read.countIfExist("name", payload) != 1) {
@@ -416,17 +416,25 @@ public final class SqlInjectionFuzzTest {
                     read.email = payload + payload;
                     read.tryUpdate("email");
                     read.tryRefresh();
-                    if (!(payload + payload).equals(read.email)) {
+                    if (!saved(payload + payload).equals(read.email)) {
                         return "update stored " + show(read.email);
                     }
                     InjUser copy = new InjUser().set(read.toJson());
-                    return payload.equals(copy.name) ? null : "toJson/set changed the value";
+                    return saved(payload).equals(copy.name) ? null : "toJson/set changed the value";
                 } finally {
                     user.tryDelete();
                 }
             });
         }
         entry.report();
+    }
+
+    /**
+     * The text the database keeps for a value: PostgreSQL refuses NUL in text, so {@link PostgreSQL} binds every NUL
+     * as U+FFFD (a change of the value, not an injection); the other engines keep it as it is.
+     */
+    private String saved(String payload) {
+        return postgres ? payload.replace('\u0000', '\uFFFD') : payload;
     }
 
     // ------------------------------------------------------------------ JSON values

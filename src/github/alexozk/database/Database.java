@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Base class of every connection: one JDBC {@link Connection} plus the helpers built on top of it.
@@ -139,6 +140,30 @@ public abstract class Database {
 
     /** Whether a lost connection is opened again and the statement retried. */
     private volatile boolean autoReconnect = true;
+
+    /**
+     * Set by {@link #tryDisconnect()} and cleared by {@link #tryConnect(boolean, Properties)}: a connection closed on
+     * purpose is never opened again automatically, only by connecting again.
+     */
+    private volatile boolean disconnectedOnPurpose = false;
+
+    /** Automatic reconnections that opened the connection again, since the last explicit connect or reset. */
+    private final AtomicLong autoReconnects = new AtomicLong();
+
+    /** Automatic reconnections tried (opened or failed), since the last explicit connect or reset. */
+    private final AtomicLong autoReconnectAttempts = new AtomicLong();
+
+    /**
+     * The thread reopening the connection in {@link #reconnect(boolean)}, so that
+     * {@link #tryConnect(boolean, Properties)} can tell a reconnection from an explicit connect.
+     */
+    private volatile Thread reconnecting;
+
+    /**
+     * Whether the connection was opened (or last set) read-only, so that an automatic reconnection opens it the same
+     * way.
+     */
+    private volatile boolean openedReadOnly;
 
     /** Auto-commit mode restored after each statement or transaction. */
     private volatile boolean autoCommit = true;
@@ -578,17 +603,99 @@ public abstract class Database {
     }
 
     /**
-     * Reopens a connection that was opened before and is now closed, with the same properties.
+     * Reopens a connection that was opened before and has been lost, with the same properties.
      *
-     * @return {@code true} when a reconnection was made, {@code false} when already connected or never connected
+     * <p>A connection closed with {@link #disconnect()} or {@link #tryDisconnect()} is not reopened here (nor by the
+     * automatic reconnection): only {@link #connect()} or {@link #tryConnect()} opens it again.</p>
+     *
+     * @return {@code true} when a reconnection was made; {@code false} when already connected, never connected or
+     * closed with {@code disconnect()}
      * @throws SQLException if the connection cannot be opened
      */
     public boolean tryReconnect() throws SQLException {
-        if (!isConnected() && con != null) {
-            tryConnect(props);
-            return true;
+        return reconnect(false);
+    }
+
+    /**
+     * Reopens a lost connection with the same properties; see {@link #tryReconnect()}.
+     *
+     * @param automatic {@code true} when a statement or a transaction reconnects on its own: the attempt and, when it
+     * opens the connection, the reconnection are counted ({@link #getAutoReconnectAttempts()},
+     * {@link #getAutoReconnectCount()}); {@code false} for {@link #tryReconnect()}, which counts nothing
+     * @return {@code true} when the connection was opened again
+     * @throws SQLException if the connection cannot be opened
+     */
+    private boolean reconnect(boolean automatic) throws SQLException {
+        if (isConnected() || con == null || disconnectedOnPurpose) {
+            return false;
         }
-        return false;
+        if (automatic) {
+            autoReconnectAttempts.incrementAndGet();
+        }
+        Thread previous = reconnecting;
+        reconnecting = Thread.currentThread();
+        try {
+            tryConnect(openedReadOnly, props); // same mode as before: a read-only connection stays read-only
+        } finally {
+            reconnecting = previous;
+        }
+        if (automatic) {
+            autoReconnects.incrementAndGet();
+        }
+        return true;
+    }
+
+    /**
+     * Returns how many times the connection was opened again automatically (a statement or a transaction that found
+     * it lost) since the last explicit {@link #connect()} / {@link #tryConnect()} or
+     * {@link #resetAutoReconnectCounters()}. {@link #tryReconnect()} called by hand is not counted.
+     *
+     * @return the successful automatic reconnections
+     */
+    public long getAutoReconnectCount() {
+        return autoReconnects.get();
+    }
+
+    /**
+     * Returns how many automatic reconnections were tried, the ones that opened the connection and the ones that
+     * failed, since the last explicit {@link #connect()} / {@link #tryConnect()} or
+     * {@link #resetAutoReconnectCounters()}. Attempts minus {@link #getAutoReconnectCount()} is how many failed.
+     *
+     * @return the automatic reconnection attempts
+     */
+    public long getAutoReconnectAttempts() {
+        return autoReconnectAttempts.get();
+    }
+
+    /**
+     * Sets {@link #getAutoReconnectCount()} and {@link #getAutoReconnectAttempts()} back to zero. An explicit
+     * {@link #connect()} / {@link #tryConnect()} does the same.
+     */
+    public void resetAutoReconnectCounters() {
+        autoReconnects.set(0);
+        autoReconnectAttempts.set(0);
+    }
+
+    /**
+     * Returns whether the connection was closed with {@link #disconnect()} or {@link #tryDisconnect()} and not opened
+     * again since. Such a connection is never reopened automatically; statements on it fail until
+     * {@link #connect()} is called.
+     *
+     * @return {@code true} after {@code disconnect()}, until the next {@code connect()}
+     */
+    public boolean isDisconnectedOnPurpose() {
+        return disconnectedOnPurpose;
+    }
+
+    /**
+     * Builds the error of a statement run after {@link #disconnect()}.
+     *
+     * @param cause the driver's error, or {@code null}
+     * @return the error, with SQL state {@code 08003} (connection does not exist)
+     */
+    private SQLException disconnectedError(SQLException cause) {
+        return new SQLException("The connection was closed with disconnect() (or released to its pool) and is not"
+                + " reopened automatically; call connect() to open it again", "08003", cause);
     }
 
     /**
@@ -632,18 +739,28 @@ public abstract class Database {
      * @throws SQLException if the connection cannot be opened
      */
     public void tryConnect(boolean readOnly, Properties props) throws SQLException {
+        if (reconnecting != Thread.currentThread()) {
+            resetAutoReconnectCounters(); // an explicit connect starts the counts again; a reconnection does not
+        }
         this.props = props;
         String url = "jdbc:" + jdbc + ":";
 
-        if (host != null && !host.isEmpty()) {
-            url += "//" + host;
+        // host and database end up inside the URL: checked and encoded so that '?', '&', '/' or '#' in them cannot add
+        // driver properties or point to another server or database (JDBC URL injection)
+        boolean hasHost = host != null && !host.isEmpty();
+        if (hasHost) {
+            url += "//" + urlHost(host);
         }
         if (port != null) {
             url += ":" + port + "/";
+        } else if (hasHost) {
+            url += "/";
         }
         if (database != null && !database.isEmpty()) {
-            url += database;
+            url += urlDatabase(database);
         }
+        openedReadOnly = readOnly;
+        disconnectedOnPurpose = false; // connecting by hand allows the automatic reconnection again
         if (con != null && !con.isClosed()) {
             con.close();
         }
@@ -651,16 +768,26 @@ public abstract class Database {
         if (props == null) {
             props = new Properties();
         }
+        Connection opened = null;
         try {
             url = getConnectUrl(url, props);
             getConnectProps(url, props);
-            con = tryConnectWithProps(url, props);
-            con.setReadOnly(readOnly);
-            con.setAutoCommit(false);
+            opened = tryConnectWithProps(url, props);
+            opened.setReadOnly(readOnly);
+            opened.setAutoCommit(false);
         } catch (SQLException | RuntimeException failed) {
+            if (opened != null) {
+                // opened but not usable: close it, or it would stay open on the server with nobody to close it
+                try {
+                    opened.close();
+                } catch (SQLException closing) {
+                    failed.addSuppressed(closing);
+                }
+            }
             untrack(this);
             throw failed;
         }
+        con = opened;
         track(this);
     }
 
@@ -680,6 +807,52 @@ public abstract class Database {
             props.put("password", password);
         }
         return DriverManager.getConnection(url, props);
+    }
+
+    /** One server of the host setting: a name, an IPv4 address or an IPv6 address in brackets, with an optional port. */
+    private static final java.util.regex.Pattern HOST = java.util.regex.Pattern.compile(
+            "(?:\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9._-]+)(?::[0-9]{1,5})?");
+
+    /**
+     * Checks the host setting before it is written into the JDBC URL: one server or a comma-separated list, each a
+     * host name, an IPv4 address or an IPv6 address in brackets, with an optional {@code :port}.
+     *
+     * @param host the host setting
+     * @return the host, unchanged
+     * @throws SQLException (SQL state {@code 08001}) when it contains anything else, such as {@code /}, {@code ?},
+     * {@code &}, {@code #}, {@code @} or spaces, which would change the URL
+     */
+    protected String urlHost(String host) throws SQLException {
+        for (String part : host.split(",", -1)) {
+            if (!HOST.matcher(part).matches()) {
+                throw new SQLException("Invalid host \"" + host + "\": only host names, IP addresses and :port are"
+                        + " accepted", "08001");
+            }
+        }
+        return host;
+    }
+
+    /**
+     * Writes the database name into the JDBC URL. Every character but letters, digits, {@code -}, {@code _},
+     * {@code .} and {@code ~} is percent-encoded (the PostgreSQL and MySQL drivers decode it back), so a name containing
+     * {@code ?}, {@code &}, {@code /} or {@code #} names that database instead of adding driver properties.
+     *
+     * @param database the database name
+     * @return the encoded name
+     * @throws SQLException when the name cannot be written (subclasses)
+     */
+    protected String urlDatabase(String database) throws SQLException {
+        StringBuilder out = new StringBuilder();
+        for (byte b : database.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            char c = (char) (b & 0xff);
+            if (c < 128 && (Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '.' || c == '~')) {
+                out.append(c);
+            } else {
+                out.append('%').append(Character.toUpperCase(Character.forDigit((b >> 4) & 0xf, 16)))
+                        .append(Character.toUpperCase(Character.forDigit(b & 0xf, 16)));
+            }
+        }
+        return out.toString();
     }
 
     /**
@@ -806,11 +979,15 @@ public abstract class Database {
     }
 
     /**
-     * Closes the connection.
+     * Closes the connection. From now on the connection is not reopened automatically: statements fail with an
+     * {@link SQLException} (SQL state {@code 08003}) until {@link #connect()} or {@link #tryConnect()} is called. A
+     * {@link PoolDynamicDatabase} disconnects the connections it releases, so a released connection that is still used
+     * fails instead of silently opening a connection that nobody would close.
      *
      * @throws SQLException if the driver fails to close it
      */
     public void tryDisconnect() throws SQLException {
+        disconnectedOnPurpose = true; // before closing, so a statement running right now cannot reopen it
         try {
             if (con != null) {
                 con.close();
@@ -1045,6 +1222,9 @@ public abstract class Database {
      * Called when a statement failed: returns normally when the connection was lost and has been opened again, so the
      * statement may run once more; rethrows the error otherwise.
      *
+     * <p>A connection closed with {@link #disconnect()} is never reopened here: the error says to call
+     * {@link #connect()}.</p>
+     *
      * <p>Inside a transaction the statement is never retried. When the connection drops, the database rolls the
      * transaction back, so running the rest of the block on a new connection would save the statements after the
      * failure without the ones before it. The error is thrown instead, and {@link #executeTransaction} reports it.</p>
@@ -1054,7 +1234,13 @@ public abstract class Database {
      * @throws SQLException the error, when the statement must not be retried
      */
     private void reconnectForRetry(SQLException error, int attempts) throws SQLException {
-        if (isConnected() || !autoReconnect) {
+        if (isConnected()) {
+            throw error;
+        }
+        if (disconnectedOnPurpose) {
+            throw disconnectedError(error);
+        }
+        if (!autoReconnect) {
             throw error;
         }
         if (!autoCommit) {
@@ -1064,7 +1250,7 @@ public abstract class Database {
         if (attempts >= maxReconnectAttempts) {
             throw error;
         }
-        tryReconnect();
+        reconnect(true);
     }
 
     /**
@@ -1075,8 +1261,11 @@ public abstract class Database {
      * @throws SQLException if the connection cannot be used or opened again
      */
     private Savepoint beginTransaction() throws SQLException {
+        if (!isConnected() && disconnectedOnPurpose) {
+            throw disconnectedError(null);
+        }
         if (!isConnected() && autoReconnect) {
-            tryReconnect();
+            reconnect(true);
         }
         try {
             return createSavepoint();
@@ -1084,7 +1273,7 @@ public abstract class Database {
             if (isConnected() || !autoReconnect) {
                 throw error;
             }
-            tryReconnect();
+            reconnect(true);
             return createSavepoint();
         }
     }
@@ -2135,6 +2324,7 @@ public abstract class Database {
      */
     public void trySetReadOnly(boolean readOnly) throws SQLException {
         con.setReadOnly(readOnly);
+        openedReadOnly = readOnly; // a later automatic reconnection keeps this mode
     }
 
     /**

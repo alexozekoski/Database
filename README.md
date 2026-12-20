@@ -155,9 +155,13 @@ Database fromJson = Database.create(config);      // returns null for an unknown
 | Method | Description |
 |---|---|
 | `isConnected()` | `true` while the JDBC connection is open. |
-| `tryReconnect()` | Reopens a closed connection. Queries also reconnect automatically (`setAutoreconnect(false)` disables it; `setMaxReconnectAttempts(n)` limits it). |
-| `connect(true)` | Read-only connection (SQLite opens the file with `open_mode=1`). |
+| `tryReconnect()` | Reopens a lost connection. Queries also reconnect automatically (`setAutoreconnect(false)` disables it; `setMaxReconnectAttempts(n)` limits it). |
+| `getAutoReconnectCount()` / `getAutoReconnectAttempts()` | How many times statements and transactions reopened the lost connection on their own, and how many times they tried (opened or failed; attempts minus count = failures). `tryReconnect()` called by hand is not counted. An explicit `connect()` / `tryConnect()` and `resetAutoReconnectCounters()` set both back to zero. `SynchronizedDatabase` reports the counters of the database it wraps. |
+| `disconnect()` | Closes the connection on purpose: from then on it is not reopened automatically (nor by `tryReconnect()`), statements fail with an `SQLException` (SQL state `08003`) until `connect()` is called again. `isDisconnectedOnPurpose()` tells. |
+| `connect(true)` | Read-only connection (SQLite opens the file with `open_mode=1`). An automatic reconnection keeps the mode of the last `connect` or `setReadOnly`. |
 | `getName()`, `getDialect()`, `getConnection()` | Database name, SQL dialect and raw `java.sql.Connection`. |
+
+Host and database names are checked before they are written into the JDBC URL: the host may only hold host names, IP addresses (IPv6 in brackets), `:port` and commas between servers, otherwise `tryConnect` throws an `SQLException` with SQL state `08001`; the database name is percent-encoded (the drivers decode it back), so `?`, `&`, `/` or `#` in it name that database instead of adding driver properties such as `allowLoadLocalInfile`. A SQLite path with `?` is refused, because sqlite-jdbc would read the rest as connection settings. User and password always travel as driver properties, never in the URL.
 
 Every open connection is listed in `Database.CONNECTIONS`, a synchronized `ArrayList`: a database enters when it connects and leaves when it is disconnected (or when a connection attempt fails). A `SynchronizedDatabase` is listed in place of the database it wraps, also after automatic reconnections, and a pool lists each of its connections. Iterate it inside a `synchronized` block:
 
@@ -251,7 +255,7 @@ db.query().table("orders")
 // FROM "orders" GROUP BY "orders"."status" ORDER BY lower("status") ASC
 ```
 
-An expression may only contain column names, numbers, single-quoted strings (without backslashes), parentheses, `+ - * / %` and calls to these functions: aggregates (`count`, `sum`, `avg`, `min`, `max`, `total`, `group_concat`, `string_agg`, `array_agg`, `bool_and`, `bool_or`, `every`, `stddev`, `variance`), text (`lower`, `upper`, `length`, `char_length`, `trim`, `substr`, `substring`, `replace`, `concat`, `left`, `right`, `lpad`, `rpad`, ...), numbers (`abs`, `round`, `ceil`, `floor`, `mod`, `power`, ...), `coalesce`, `nullif`, `ifnull`, `greatest`, `least` and dates (`date`, `datetime`, `strftime`, `date_trunc`, `to_char`, `date_format`, `year`, ..., `now`). The full list is in the `Query` Javadoc. Subqueries, `;`, comments, `CASE`, `CAST` and any other function (`pg_sleep`, `query_to_xml`, `sleep`, ...) throw `IllegalArgumentException`: write them with `selectRaw`, `orderByRaw` or `groupByRaw`.
+The rendered expression never contains a comment (`--`, `/*`) or a `;` outside quoted text: `- -1` is written `- -1`, not `--1`, and any rendering that would contain one is refused. An expression may only contain column names, numbers, single-quoted strings (without backslashes), parentheses, `+ - * / %` and calls to these functions: aggregates (`count`, `sum`, `avg`, `min`, `max`, `total`, `group_concat`, `string_agg`, `array_agg`, `bool_and`, `bool_or`, `every`, `stddev`, `variance`), text (`lower`, `upper`, `length`, `char_length`, `trim`, `substr`, `substring`, `replace`, `concat`, `left`, `right`, `lpad`, `rpad`, ...), numbers (`abs`, `round`, `ceil`, `floor`, `mod`, `power`, ...), `coalesce`, `nullif`, `ifnull`, `greatest`, `least` and dates (`date`, `datetime`, `strftime`, `date_trunc`, `to_char`, `date_format`, `year`, ..., `now`). The full list is in the `Query` Javadoc. Subqueries, `;`, comments, `CASE`, `CAST` and any other function (`pg_sleep`, `query_to_xml`, `sleep`, ...) throw `IllegalArgumentException`: write them with `selectRaw`, `orderByRaw` or `groupByRaw`.
 
 Insert, update and delete:
 
@@ -599,6 +603,8 @@ shared.tryConnect();
 
 `PoolDatabase` opens a fixed number of connections up front and hands them out in round-robin order. `PoolDynamicDatabase` grows on demand up to `max`, shares the least-used connection when full and closes idle connections above `min`.
 
+Do not use a borrowed connection after `releaseDatabase`. The pool closes the connections it removes with `disconnect()`, so a statement on one of them (from a model that kept it, or from another borrower after it was released twice) fails with SQL state `08003` instead of opening a connection outside the pool that nobody would close.
+
 ```java
 PoolDatabase pool = new PoolDatabase("app-pool", 5, config);
 SynchronizedDatabase db = pool.getNextDatabase();
@@ -683,19 +689,19 @@ The text of a statement (the SQL followed by its parameters) is only built when 
 The tests are plain Java classes with a `main` method (no framework) in [`test/github/alexozk/database`](test/github/alexozk/database). [`RunAllTest`](test/github/alexozk/database/RunAllTest.java) runs every suite and prints one line per suite, with the failed checks under a failing suite:
 
 ```text
-UniversalJDBC test suite - Java 21.0.12.1 - 79 suites
+UniversalJDBC test suite - Java 21.0.13.1 - 88 suites
 ----------------------------------------------------------------------------------------
-[ 1/79] github.alexozk.database.DialectTest ............................ PASS    0.3 s
-[ 2/79] github.alexozk.database.ClauseRenderingTest .................... PASS    0.0 s
+[ 1/88] github.alexozk.database.DialectTest ............................ PASS    0.4 s
+[ 2/88] github.alexozk.database.ClauseRenderingTest .................... PASS    0.1 s
 ...
-[33/79] github.alexozk.database.MaliciousInputTest ..................... PASS    0.3 s
-[34/79] github.alexozk.database.BruteForceTest ......................... PASS   13.2 s
-[35/79] github.alexozk.database.NestedModelTest ........................ PASS    0.6 s
+[37/88] github.alexozk.database.PoolReleaseTest ........................ PASS    0.2 s
+[38/88] github.alexozk.database.ReconnectCounterTest ................... PASS    0.1 s
+[39/88] github.alexozk.database.SecurityAuditTest ...................... PASS    0.6 s
 ...
-[78/79] github.alexozk.database.ConnectionListTest mysql ............... SKIP    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
-[79/79] github.alexozk.database.KnownBugsTest .......................... PASS    0.0 s
+[87/88] github.alexozk.database.SecurityAuditTest mysql ................ SKIP    0.0 s  (MySQL suites are opt-in: add -Dtests.mysql=true)
+[88/88] github.alexozk.database.KnownBugsTest .......................... PASS    0.0 s
 ----------------------------------------------------------------------------------------
-Suites: 79 | PASS: 59 | FAIL: 0 | SKIP: 20 | Checks: 4225 | Time: 62.6 s
+Suites: 88 | PASS: 65 | FAIL: 0 | SKIP: 23 | Checks: 4374 | Time: 59.6 s
 ```
 
 In NetBeans, open `RunAllTest.java` and use **Run File** (Shift+F6). From a terminal:
@@ -763,6 +769,9 @@ On Java 22 or newer the SQLite driver prints `WARNING: A restricted method in ja
 | `BruteForceTest` | Thousands of random JSON queries and random model bodies (seeded: `-Dtests.brute.seed`, `-Dtests.brute.cases`), a random walk through six versions of a schema with data, 16 threads on a `SynchronizedDatabase` with transactions rolled back, 8 threads on a `PoolDatabase`, a 5 MB text and 20 000 rows in one transaction. MySQL variant with `-Dtests.mysql=true`. |
 | `NestedModelTest` | Models inside models: references saved as ids (arrays and lists as arrays of ids), models stored as JSON at every level, `foreignInsert`/`foreignUpdate`, `set(JSON)`, references to missing rows, cycles and chains of 2000 rows without stack overflow, one query per level instead of per row, nesting limits, `join = true`, and arrays and lists of every supported type. MySQL variant with `-Dtests.mysql=true`. |
 | `ConnectionListTest` | `Database.CONNECTIONS`: listed once while open, removed on disconnect or failed connection, wrappers listed in place of the wrapped database (also across reconnections), pools, and 16 threads opening and closing connections. MySQL variant with `-Dtests.mysql=true`. |
+| `SecurityAuditTest` | Security audit: checked expressions never render a comment or `;` (3000 generated expressions); host and database names cannot add JDBC URL properties (parsed with each driver's own parser); `getAsInsertSql` loads back exactly (quotes, backslashes, line breaks, `standard_conforming_strings = off`, NaN and infinities, TIME/timestamp/timestamptz in another time zone); 1500 random JSON filters against an in-memory evaluation, combined with the application's own filter; hidden columns in 9 spellings and in JSON joins; empty IN lists; update/delete without primary key; reserved words; read-only kept on reconnection; bundled driver versions against their CVEs. MySQL variant with `-Dtests.mysql=true`. |
+| `ReconnectCounterTest` | Automatic reconnection counters: every kind of statement and transactions count; failed attempts count as attempts only; explicit connect and `resetAutoReconnectCounters()` zero them, a reconnection does not; `tryReconnect()` by hand, `disconnect()`, auto-reconnect off and a connection lost inside a transaction count nothing; wrappers, pools, `Database.CONNECTIONS`, sessions ended on the server and 8 threads. MySQL variant with `-Dtests.mysql=true`. |
+| `PoolReleaseTest` | A connection closed with `disconnect()` is reopened only by `connect()` (every kind of statement, `tryReconnect`, wrappers); connections used after `releaseDatabase` or released twice fail without opening sessions outside the pool (counted on the server on PostgreSQL); lost connections still reconnect; a connection whose setup fails is closed; 16 threads using a pool correctly and incorrectly. MySQL variant with `-Dtests.mysql=true`. |
 | `PostgreSQL*Test` and every suite followed by `postgres` | The same scenarios on a real PostgreSQL (`localhost:5432`, user/password `postgres`, database `chatgpt`); skipped when the server is down. Use `-Dtests.pg.host`, `-Dtests.pg.port`, `-Dtests.pg.user`, `-Dtests.pg.password` and `-Dtests.pg.database` to point elsewhere. |
 | `MySQLMigrationTest` and every suite followed by `mysql` | The same scenarios on MySQL, with the settings above; skipped unless `-Dtests.mysql=true` (or `MySQLRunAllTest`). |
 | `KnownBugsTest` | Regression checks for the defects fixed in this version (see [Fixed defects](#fixed-defects)). |
@@ -858,6 +867,16 @@ These defects were found while writing the tests and are fixed in `src/`. Each o
 | BUG-85 | After `Table.setDatabase`, the table name followed the new dialect but the columns kept the old one, so the DDL mixed both. | Columns added with the type methods take the types and quoting of the new dialect; types given as text keep their text. |
 | BUG-86 | `SynchronizedDatabase.migrate` returned a pending migration bound to the wrapped database, so running it skipped the wrapper's lock and could interleave with other threads on the same connection. | The migration is built on the wrapper, so every statement goes through it. |
 | BUG-87 | `SynchronizedDatabase` did not pass on `tryDropDatabase()` (on SQLite it sent `DROP DATABASE` instead of deleting the file), `getConnectUrl`, `getDeclaredColumnTypes` and `tryExecuteScript`. | Passed on to the wrapped database; a test fails if a driver method is ever left out again. |
+| BUG-88 | A `PoolDynamicDatabase` connection used after `releaseDatabase` (or released twice while another borrower used it) was reopened by the automatic reconnection, outside the pool, and never closed: idle sessions with the pool's name piled up on the server. | A connection closed with `disconnect()` is reopened only by `connect()`; statements on it fail with SQL state `08003`. |
+| BUG-89 | `tryConnect` left the new connection open on the server when `setReadOnly` or `setAutoCommit` failed right after opening it. | The connection is closed before the error is thrown. |
+| BUG-90 | `SynchronizedDatabase.tryReconnect()` always returned `false` and never reopened the wrapped connection. | Passed on to the wrapped database. |
+| BUG-91 | **Security.** A checked expression with two unary minus signs (`abs(- -2)`) was rendered as `abs(--2)`: in PostgreSQL and SQLite `--` starts a comment, so an expression taken from a client could get around the check. | Rendered `- -2`; a rendering with a comment or `;` outside quotes is refused. |
+| BUG-92 | **Security.** Host and database names were written into the JDBC URL as is: `?`, `&` or `/` in them added driver properties (`ApplicationName`, MySQL's `allowLoadLocalInfile`) or chose another database. | Hosts are checked (08001), database names percent-encoded, SQLite paths with `?` refused. |
+| BUG-93 | **Security.** A JSON join could compare a model column with a column the joined model hides (`select = false`), so the rows returned told whether hidden values matched. | Joins to models allowed with `allowJsonJoins(Class...)` or referenced by `foreignKey` accept only their selectable columns. |
+| BUG-94 | `getAsInsertSql` wrote PostgreSQL texts with backslashes as `'...'`, which breaks (and changes meaning) with `standard_conforming_strings = off`. | Such texts are written as `E'...'` with the backslashes doubled. |
+| BUG-95 | `getAsInsertSql` wrote `NaN` and infinities as bare words, which are not valid SQL. | `'NaN'`/`'Infinity'` on PostgreSQL, `9e999`/`null` on SQLite, `null` on MySQL. |
+| BUG-96 | `getAsInsertSql` wrote TIME columns as a full date that could not be loaded, cut timestamps to milliseconds and wrote `timestamptz` without its offset. | Dates and times are written with the driver's own text. |
+| BUG-97 | An automatic reconnection opened a read-only connection as read/write. | It keeps the mode of the last `connect` or `setReadOnly`. |
 
 **Upgrading existing tables.** Tables created by earlier versions have `NUMERIC` columns for `Double`/`Float` fields. The next `Migration.migrate(...)` converts them to `DOUBLE PRECISION` (see [type changes](#migrations-and-seeders)); call `db.migrate(Model.class).getChangeTypeQuery()` first to see what will run. Values that MySQL already stored without decimals (`DECIMAL(10,0)`) cannot be recovered.
 

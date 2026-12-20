@@ -382,6 +382,12 @@ public class MySQLDialect implements Dialect {
         return "X'" + Dialect.hex(value) + "'";
     }
 
+    /** MySQL cannot store these values: NULL, as it would read them back. */
+    @Override
+    public String nonFiniteLiteral(double value) {
+        return "null";
+    }
+
     /** MySQL treats the backslash as an escape character inside string literals, so it is doubled too. */
     @Override
     public String stringLiteral(String value) {

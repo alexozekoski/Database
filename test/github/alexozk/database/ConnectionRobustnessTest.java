@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -242,8 +243,13 @@ public final class ConnectionRobustnessTest {
     private Database reconnects(Database db) throws Exception {
         db.tryDisconnect();
         t.check(!db.isConnected(), l("isConnected() is false after disconnect"));
+        t.rejects(SQLException.class, () -> db.tryExecuteUpdate("UPDATE cr_items SET name = name WHERE id = 1"),
+                l("a statement after disconnect() fails: a connection closed on purpose is not reopened automatically"));
+        t.check(!db.isConnected(), l("isConnected() is still false: nothing reconnected"));
+        db.tryConnect();
+        db.getConnection().close(); // lost without disconnect(): the automatic reconnection applies
         t.succeeds(() -> db.tryExecuteUpdate("UPDATE cr_items SET name = name WHERE id = 1"),
-                l("a statement after disconnect reconnects automatically (autoreconnect = true)"));
+                l("a statement after the connection was lost reconnects automatically (autoreconnect = true)"));
         t.check(db.isConnected(), l("isConnected() is true after the automatic reconnect"));
         if (!postgres) {
             return db;

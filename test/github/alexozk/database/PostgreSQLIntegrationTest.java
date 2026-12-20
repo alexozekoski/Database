@@ -104,6 +104,16 @@ public final class PostgreSQLIntegrationTest {
 
             check(database.query().table("jdbc_it_users").where("id", 3).tryExecuteDelete(), 1, "DELETE");
             check(rows(database.query().table("jdbc_it_users")), 2, "Remaining rows after DELETE");
+
+            // PostgreSQL refuses NUL in text; the row is saved with U+FFFD in its place.
+            User withNul = new User();
+            withNul.setDatabase(database);
+            withNul.id = 4L;
+            withNul.name = "/admin\u0000.php";
+            withNul.age = 50;
+            check(withNul.insert(), true, "Model insert with NUL in text");
+            check(modelName(database.query(User.class).where("id", 4).tryFirst()), "/admin\uFFFD.php",
+                    "NUL saved as U+FFFD");
             System.out.println("PASS PostgreSQLIntegrationTest: " + assertions + " checks");
         } finally {
             try {

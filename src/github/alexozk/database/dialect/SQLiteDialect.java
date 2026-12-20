@@ -374,6 +374,12 @@ public class SQLiteDialect implements Dialect {
         return "X'" + Dialect.hex(value) + "'";
     }
 
+    /** SQLite stores NaN as NULL and reads {@code 9e999} as infinity. */
+    @Override
+    public String nonFiniteLiteral(double value) {
+        return Double.isNaN(value) ? "null" : value > 0 ? "9e999" : "-9e999";
+    }
+
     @Override
     public String byteArray() {
         return "BLOB";

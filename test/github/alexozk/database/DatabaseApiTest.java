@@ -178,13 +178,18 @@ public final class DatabaseApiTest {
     private static void reconnect(TestKit t, SQLite db) throws Exception {
         db.tryDisconnect();
         t.check(!db.isConnected(), "tryDisconnect closes the connection");
-        t.equal(db.executeAsJson("SELECT * FROM people").size(), 5, "Auto-reconnect retries the query after a disconnect");
+        t.check(db.executeAsJson("SELECT * FROM people") == null && !db.isConnected(),
+                "After tryDisconnect a query fails and nothing reconnects");
+        t.check(!db.tryReconnect() && !db.isConnected(), "tryReconnect does not reopen a connection closed on purpose");
+        db.tryConnect();
+        db.getConnection().close(); // lost, not disconnected
+        t.equal(db.executeAsJson("SELECT * FROM people").size(), 5, "Auto-reconnect retries the query after a lost connection");
         t.check(db.isConnected(), "Auto-reconnect reopened the connection");
         db.setAutoreconnect(false);
-        db.tryDisconnect();
+        db.getConnection().close();
         t.rejects(SQLException.class, () -> db.tryExecuteUpdate("DELETE FROM people WHERE id = ?", 1),
                 "setAutoreconnect(false) surfaces the closed connection");
-        t.check(db.tryReconnect() && db.isConnected(), "tryReconnect reopens a closed connection");
+        t.check(db.tryReconnect() && db.isConnected(), "tryReconnect reopens a lost connection");
         t.check(!db.tryReconnect(), "tryReconnect returns false when already connected");
         db.setAutoreconnect(true);
     }

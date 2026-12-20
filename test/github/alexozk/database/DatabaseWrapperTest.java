@@ -362,8 +362,12 @@ public final class DatabaseWrapperTest {
         t.check(!closed.executeVoid("SELECT 1"), l("executeVoid returns false when disconnected"));
         t.check(!closed.isConnected(), l("with auto-reconnect off the database stays disconnected"));
         closed.setAutoreconnect(true);
+        t.check(closed.executeAsJson("SELECT 1 AS one") == null && !closed.isConnected(),
+                l("with auto-reconnect on, a connection closed with tryDisconnect() is still not reopened"));
+        closed.tryConnect();
+        closed.getConnection().close(); // lost, not disconnected
         t.check(closed.executeAsJson("SELECT 1 AS one") != null && closed.isConnected(),
-                l("with auto-reconnect on (the default) the next query reconnects"));
+                l("with auto-reconnect on (the default) the next query reopens a lost connection"));
         closed.tryDisconnect();
         t.succeeds(closed::disconnect, l("disconnect() twice does not throw"));
         JsonArray rows = inner.tryExecuteAsJson("SELECT 1 AS one");

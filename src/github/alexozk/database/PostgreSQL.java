@@ -58,6 +58,23 @@ public class PostgreSQL extends Database {
     public PostgreSQL() {
     }
 
+    /**
+     * PostgreSQL refuses the NUL character (U+0000) in text and fails the whole statement ("invalid byte sequence
+     * for encoding UTF8: 0x00"). Text that comes from outside, such as a request path, a header or a message, can
+     * carry it, so every NUL in a {@code String} parameter becomes U+FFFD (the Unicode replacement character)
+     * before binding: the row is saved and the spot stays visible.
+     *
+     * @param value the value to bind
+     * @return the value as JDBC expects it
+     */
+    @Override
+    protected Object toJdbcValue(Object value) {
+        if (value instanceof String && ((String) value).indexOf('\u0000') >= 0) {
+            return ((String) value).replace('\u0000', '\uFFFD');
+        }
+        return super.toJdbcValue(value);
+    }
+
     @Override
     protected void getConnectProps(String url, Properties props) {
         if (!props.containsKey("connectTimeout")) {

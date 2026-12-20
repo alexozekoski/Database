@@ -566,6 +566,15 @@ public interface Dialect {
     public String binaryLiteral(byte[] value);
 
     /**
+     * Renders {@code NaN}, {@code Infinity} or {@code -Infinity} as an SQL literal for exported scripts
+     * ({@code getAsInsertSql}).
+     *
+     * @param value a double that is not finite
+     * @return the literal, for example {@code 'NaN'}
+     */
+    public String nonFiniteLiteral(double value);
+
+    /**
      * Canonical form of a SQL type, used to compare the declaration read from a database catalog with the type
      * generated from a model across engines: synonyms are unified ({@code int4}, {@code INT} and {@code INTEGER};
      * {@code float8} and {@code DOUBLE PRECISION}; {@code DATETIME} and {@code timestamp without time zone}), display

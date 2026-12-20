@@ -60,6 +60,11 @@ public class SynchronizedDatabase extends Database {
     }
 
     @Override
+    protected Object toJdbcValue(Object value) {
+        return database.toJdbcValue(value);
+    }
+
+    @Override
     protected synchronized String queryToSqlString(String query, Statement statement, Object... param) {
         return database.queryToSqlString(query, statement, param);
     }
@@ -379,6 +384,41 @@ public class SynchronizedDatabase extends Database {
     @Override
     public boolean isConnected() {
         return database.isConnected();
+    }
+
+    @Override
+    public synchronized boolean tryReconnect() throws SQLException {
+        return database.tryReconnect();
+    }
+
+    @Override
+    public boolean isDisconnectedOnPurpose() {
+        return database.isDisconnectedOnPurpose();
+    }
+
+    @Override
+    protected String urlHost(String host) throws SQLException {
+        return database.urlHost(host);
+    }
+
+    @Override
+    protected String urlDatabase(String name) throws SQLException {
+        return database.urlDatabase(name);
+    }
+
+    @Override
+    public long getAutoReconnectCount() {
+        return database.getAutoReconnectCount();
+    }
+
+    @Override
+    public long getAutoReconnectAttempts() {
+        return database.getAutoReconnectAttempts();
+    }
+
+    @Override
+    public void resetAutoReconnectCounters() {
+        database.resetAutoReconnectCounters();
     }
 
     @Override

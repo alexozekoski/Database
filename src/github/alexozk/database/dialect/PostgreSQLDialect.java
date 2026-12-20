@@ -402,16 +402,27 @@ public class PostgreSQLDialect implements Dialect {
         return "DOUBLE PRECISION";
     }
 
-    /** Single quotes are doubled. */
+    /**
+     * Single quotes are doubled. A text with a backslash is written as {@code E'...'} with the backslashes doubled:
+     * a plain {@code '...'} would be read differently when the server runs with
+     * {@code standard_conforming_strings = off}, where the backslash escapes the next character.
+     */
     @Override
     public String stringLiteral(String value) {
-        return "'" + value.replace("'", "''") + "'";
+        String quoted = value.replace("'", "''");
+        return value.indexOf('\\') < 0 ? "'" + quoted + "'" : "E'" + quoted.replace("\\", "\\\\") + "'";
     }
 
     /** {@code decode(..., 'hex')} produces a BYTEA whatever {@code standard_conforming_strings} is set to. */
     @Override
     public String binaryLiteral(byte[] value) {
         return "decode('" + Dialect.hex(value) + "', 'hex')";
+    }
+
+    /** The quoted words, which PostgreSQL converts to {@code double precision}, {@code real} or {@code numeric}. */
+    @Override
+    public String nonFiniteLiteral(double value) {
+        return stringLiteral(Double.isNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity");
     }
 
     @Override

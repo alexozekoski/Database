@@ -2156,7 +2156,11 @@ public class Query<T extends Query> {
                     if (i > 1) {
                         sb.append(" ,");
                     }
-                    sb.append(literal(dialect, rs.getObject(i)));
+                    Object value = rs.getObject(i);
+                    // dates and times: the driver's own text keeps the time of a TIME column, the microseconds of a
+                    // timestamp and the offset of a timestamp with time zone, which java.util.Date would lose
+                    String text = value instanceof java.util.Date ? rs.getString(i) : null;
+                    sb.append(text != null ? dialect.stringLiteral(text) : literal(dialect, value));
                 }
                 sb.append(")");
             }
@@ -2176,6 +2180,9 @@ public class Query<T extends Query> {
     private static String literal(Dialect dialect, Object value) throws SQLException {
         if (value == null) {
             return "null";
+        }
+        if ((value instanceof Double || value instanceof Float) && !Double.isFinite(((Number) value).doubleValue())) {
+            return dialect.nonFiniteLiteral(((Number) value).doubleValue());
         }
         if (value instanceof Boolean || value instanceof Number) {
             return value.toString();

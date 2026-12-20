@@ -154,7 +154,45 @@ final class SafeExpression {
         StringBuilder out = new StringBuilder();
         parser.expression(out);
         parser.expect(Kind.END, null);
-        return out.toString();
+        return checked(out.toString(), expression);
+    }
+
+    /**
+     * Last line of defence: refuses a rendered text that contains, outside quoted text, a comment marker
+     * ({@code --}, {@code /*}, {@code *}{@code /}, MySQL's {@code #}) or a statement separator ({@code ;}). The grammar
+     * never produces them; this check makes sure a future change cannot either.
+     *
+     * @param rendered the rendered expression
+     * @param source the expression as written, for the message
+     * @return {@code rendered}
+     * @throws IllegalArgumentException when such a sequence is found
+     */
+    static String checked(String rendered, String source) {
+        char quote = 0;
+        for (int i = 0; i < rendered.length(); i++) {
+            char c = rendered.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    if (i + 1 < rendered.length() && rendered.charAt(i + 1) == quote) {
+                        i++;
+                    } else {
+                        quote = 0;
+                    }
+                }
+                continue;
+            }
+            if (c == '\'' || c == '"' || c == '`') {
+                quote = c;
+            } else if (c == ';' || c == '#' || i + 1 < rendered.length() && (c == '-' && rendered.charAt(i + 1) == '-'
+                    || c == '/' && rendered.charAt(i + 1) == '*' || c == '*' && rendered.charAt(i + 1) == '/')) {
+                throw new IllegalArgumentException("Unsafe SQL expression (it would render a comment or a statement"
+                        + " separator at position " + i + "): " + source);
+            }
+        }
+        if (quote != 0) {
+            throw new IllegalArgumentException("Unsafe SQL expression (unterminated quote in the rendered text): " + source);
+        }
+        return rendered;
     }
 
     /**
@@ -187,7 +225,7 @@ final class SafeExpression {
             out.append(" AND ");
         }
         parser.expect(Kind.END, null);
-        return out.toString();
+        return checked(out.toString(), condition);
     }
 
     // ------------------------------------------------------------------ grammar
@@ -217,6 +255,9 @@ final class SafeExpression {
     private void term(StringBuilder out) {
         Token token = next();
         if (token.is("-")) {
+            if (out.length() > 0 && out.charAt(out.length() - 1) == '-') {
+                out.append(' '); // "- -1" must not become "--1", which starts a comment
+            }
             out.append('-');
             term(out);
             return;

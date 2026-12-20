@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Runs every test suite of the project and prints one line per suite:
  *
  * <pre>
- * [ 3/79] github.alexozk.database.DatabaseApiTest ......................... PASS    0.4 s
+ * [ 3/88] github.alexozk.database.DatabaseApiTest ......................... PASS    0.4 s
  * </pre>
  *
  * <p>
@@ -127,6 +127,9 @@ public final class RunAllTest {
                 new Suite("BruteForceTest", false),
                 new Suite("NestedModelTest", false),
                 new Suite("ConnectionListTest", false),
+                new Suite("PoolReleaseTest", false),
+                new Suite("ReconnectCounterTest", false),
+                new Suite("SecurityAuditTest", false),
                 new Suite("PostgreSQLIntegrationTest", true),
                 new Suite("PostgreSQLMigrationTest", true),
                 new Suite("SqlInjectionTest", true, "postgres"),
@@ -149,6 +152,9 @@ public final class RunAllTest {
                 new Suite("BruteForceTest", true, "postgres"),
                 new Suite("NestedModelTest", true, "postgres"),
                 new Suite("ConnectionListTest", true, "postgres"),
+                new Suite("PoolReleaseTest", true, "postgres"),
+                new Suite("ReconnectCounterTest", true, "postgres"),
+                new Suite("SecurityAuditTest", true, "postgres"),
                 new Suite("MySQLMigrationTest", false, "mysql"),
                 new Suite("QueryDifferentialTest", false, "mysql"),
                 new Suite("TypeRoundTripTest", false, "mysql"),
@@ -169,6 +175,9 @@ public final class RunAllTest {
                 new Suite("BruteForceTest", false, "mysql"),
                 new Suite("NestedModelTest", false, "mysql"),
                 new Suite("ConnectionListTest", false, "mysql"),
+                new Suite("PoolReleaseTest", false, "mysql"),
+                new Suite("ReconnectCounterTest", false, "mysql"),
+                new Suite("SecurityAuditTest", false, "mysql"),
                 new Suite("KnownBugsTest", false));
     }
 

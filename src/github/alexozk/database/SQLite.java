@@ -124,6 +124,24 @@ public class SQLite extends Database {
         }
     }
 
+    /**
+     * The database of SQLite is a file path, written into the URL as is. sqlite-jdbc reads what follows a {@code ?}
+     * in it as connection settings (pragmas such as {@code enable_load_extension}), so a path with {@code ?} is
+     * refused.
+     *
+     * @param database the file path, or {@code :memory:}
+     * @return the path, unchanged
+     * @throws SQLException (SQL state {@code 08001}) when the path contains {@code ?}
+     */
+    @Override
+    protected String urlDatabase(String database) throws SQLException {
+        if (database.indexOf('?') >= 0) {
+            throw new SQLException("Invalid SQLite database path \"" + database + "\": the driver would read what follows"
+                    + " '?' as connection settings", "08001");
+        }
+        return database;
+    }
+
     @Override
     public Dialect getDialect() {
         return DIALECT;
